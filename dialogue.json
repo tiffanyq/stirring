@@ -1,0 +1,220 @@
+{
+  "preamble": [
+    {
+      "speaker": "1",
+      "text": "I wish you would text me i love you more often but I know the love is there :)",
+      "pauses": [
+        {
+          "after": "i love you",
+          "seconds": 2
+        },
+        {
+          "after": "more often",
+          "seconds": 1
+        }
+      ],
+      "edits": [
+        {
+          "at": "end",
+          "add": " it's just nice to hear"
+        },
+        {
+          "before": "I know",
+          "add": "it's ok "
+        },
+        {
+          "at": "start",
+          "add": "sometimes "
+        }
+      ]
+    }
+  ],
+  "conversation": [
+    {
+      "speaker": "1",
+      "text": "are you ok? it's been a whole day :("
+    },
+    {
+      "speaker": "2",
+      "text": "I think we should break up"
+    },
+    {
+      "speaker": "1",
+      "text": "what?"
+    },
+    {
+      "speaker": "1",
+      "text": "how long have you been thinking about this?"
+    },
+    {
+      "speaker": "2",
+      "text": "Months"
+    },
+    {
+      "speaker": "1",
+      "text": "why didn't you say anything before this?"
+    },
+    {
+      "speaker": "2",
+      "text": "I don't know, I'm sorry"
+    },
+    {
+      "speaker": "1",
+      "text": "can we try to work through this once? To know we tried"
+    },
+    {
+      "speaker": "2",
+      "text": "I don't think I can"
+    },
+    {
+      "speaker": "1",
+      "text": "Can we call"
+    },
+    {
+      "speaker": "2",
+      "text": "Later? Going to dinner now"
+    },
+    {
+      "speaker": "1",
+      "text": "lets call tomorrow then"
+    },
+    {
+      "speaker": "1",
+      "text": "i need to sleep early"
+    },
+    {
+      "speaker": "2",
+      "text": "You don't think an hour will be enough?"
+    }
+  ],
+  "thoughts": [
+    "I should do my laundry.",
+    "So lucky to have this yogurt bowl this morning.",
+    "Can’t believe this is my life.",
+    "Why have I already had two glasses of cold brew?",
+    "Maybe I should do my laundry tomorrow.",
+    "I need to stop getting cold brew this is probably at least 350mg of caffeine right here.",
+    "I already know I’ll have coffee again later but it better not be after 12.",
+    "I should drink water.",
+    "LIFE IS BEAUTIFUL!",
+    "What should I do for lunch?",
+    "Should I try the bowl I saw on Instagram?",
+    "There are kiwis in the fridge.",
+    "I need to freeze the cherry tomatoes today.",
+    "Coffee?",
+    "Should I go to Whole Foods?",
+    "It has not opened yet.",
+    "I’ll check my messages later on the train when that’s the most efficient thing I can be doing with my time.",
+    "What a productive morning.",
+    "I need to call the dentist they are not even open yet.",
+    "Wow this yogurt is so pretty now that the berries have melted a bit.",
+    "Life is so good when I am up so early.",
+    "I should do this more often.",
+    "SO MUCH TO BE GRATEFUL FOR!",
+    "WOW!",
+    "No time to do laundry.",
+    "I think I should journal now.",
+    "I have to figure out when I’m going to run.",
+    "Why is it raining right now?",
+    "I can’t even run and this is because I simply do not want to.",
+    "I have so much to do.",
+    "I’ll reply to those emails tomorrow.",
+    "I need to get more milk.",
+    "Let me write that down.",
+    "Life is a beautiful miracle.",
+    "The light coming through the window reminds me that this is what it’s all about.",
+    "I need to go to Target.",
+    "I have so many things to get.",
+    "I wonder what the point of all this is.",
+    "Let me write down that I need to do my laundry tomorrow.",
+    "I’m going to remember to bring my sunglasses today.",
+    "What should I do for breakfast?",
+    "Remind me to look this up later.",
+    "I should text back but I’ll do that later.",
+    "This yogurt is beautiful.",
+    "I need to stock up on cold brew.",
+    "HOW much caffeine is in this cold brew?",
+    "I should start making my own again.",
+    "Let’s close some tabs.",
+    "This might be the time to rearrange my desktop.",
+    "Water.",
+    "I’ll water the plants later, let me write that down.",
+    "I should go swimming.",
+    "What is the impact of fluoride?",
+    "I need to reschedule my dentist appointment.",
+    "They aren’t open yet.",
+    "Why don’t I check my email.",
+    "I’ll do that later.",
+    "Need to get chia seeds.",
+    "Actually I have an entire bag.",
+    "I can’t believe I spilled them on the floor.",
+    "I should sweep the floor again.",
+    "I’ll check my messages later.",
+    "I don’t want to respond right now.",
+    "I have months of life to reflect on and I should do that right now.",
+    "First I should go over my to-do list and make sure that everything is there.",
+    "SO MUCH HAPPENING IN THIS ONE WILD PRECIOUS LIFE!",
+    "If today were a sunny day everything would be different.",
+    "I should charge my phone.",
+    "Put away these papers.",
+    "Put the dishes away.",
+    "I don’t want to check my phone.",
+    "I know I should.",
+    "I wonder what I can do with frozen tomatoes.",
+    "I think I should spend more time on TikTok because I feel so out of it and everyone is so aware of the latest trends.",
+    "This would be for the better.",
+    "Where is my favourite coffee mug?",
+    "This yogurt is so smooth.",
+    "This spoon is so scratched up.",
+    "I wonder how many tabs I have open.",
+    "Maybe I should manually count.",
+    "Let’s close all the apps I have open on my phone.",
+    "Actually, I do not want to check my phone.",
+    "Maybe I can put it on do not disturb.",
+    "Next week I should change it up and get some other yogurt flavour that isn’t plain.",
+    "But I don’t know, I like routine.",
+    "I like what I like.",
+    "Sue me.",
+    "Life is better with things you love in it.",
+    "What does that say about me?",
+    "Why am I so boring?",
+    "What, I’m afraid of the unknown?",
+    "Mango yogurt?",
+    "Maybe it’s not that deep and I just like plain yogurt.",
+    "Maybe how you do one thing is how you do everything and what this says about me is that I’m deeply uninterested and uncurious about the world.",
+    "Oh god.",
+    "Well, I guess I should branch out.",
+    "When am I going to go get groceries?",
+    "I don’t have time tonight.",
+    "Or am I making excuses?",
+    "No excuses.",
+    "Just because I get home at 10 tonight doesn’t mean I can’t go out once I’m back.",
+    "Wow I sure do have a whole day ahead of me before I get to that point.",
+    "LIFE IS A HIGHWAY!",
+    "When will I eat this yogurt.",
+    "Wow, I should document my thoughts or something, but I should check my email?",
+    "I know I should check my phone.",
+    "I don’t want to check my phone.",
+    "I want to charge my laptop.",
+    "There is nothing that I want to watch right now and I do not know why.",
+    "Maybe enough time has passed that I can have more coffee.",
+    "I’m running out of fruit in the fridge and I should replenish but I need to really time this because I’ll be out of town this weekend so what’s the point in stocking up now and returning to less-than-fresh fruit?",
+    "But then I’ll come back to a fruitless fridge.",
+    "Trade-offs with everything I suppose.",
+    "This is the life, hold on tight.",
+    "I guess I should make the bed.",
+    "You’re never fully dressed without a smile.",
+    "All I can do is all I can do.",
+    "Slow and steady wins the race.",
+    "Don’t look a gift horse in the mouth.",
+    "What?",
+    "Okay, I need to get a move on.",
+    "But first I should close some tabs and make sure I have everything documented in my calendar.",
+    "I don’t want to know.",
+    "I should figure out what shoes to wear today but that requires me to figure out what to wear in general today.",
+    "While I’m at it, I should figure out what to wear tomorrow.",
+    "I should put on socks.",
+    "Do I have enough socks for my trip or should I do my laundry?"
+  ]
+}
+ 

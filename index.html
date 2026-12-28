@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Stirring</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="If you keep stirring, you can keep avoiding. Or can you?">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Stirring">
+<meta property="og:description" content="If you keep stirring, you can keep avoiding. Or can you?">
+<link rel="canonical" href="https://www.anotherbrowsertab.com/stirring">
+<meta property="og:url" content="https://www.anotherbrowsertab.com/stirring">
+<meta property="og:image" content="https://www.anotherbrowsertab.com/stirring/assets/social-preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A tub of yogurt beside a spoon on a dark green background">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://www.anotherbrowsertab.com/stirring/assets/social-preview.jpg">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="yogurt.css?v=1">
+<link rel="stylesheet" href="phone.css?v=1">
+<link rel="stylesheet" href="landing.css?v=1">
+<link rel="stylesheet" href="layout.css?v=1">
+</head>
+<body class="loading landing opening">
+  <div id="stage">
+  <div id="bgLayer">
+    <video id="bgVideo" src="assets/reflection_slow.mp4" autoplay muted loop playsinline></video>
+    <div id="bgTint"></div>
+    <div id="sunrise"></div>
+  </div>
+  <div id="bgPauseOverlay"></div>
+  <div id="sunset"></div>
+  <div id="textBox">
+    <div id="title">
+      <div id="title-top" class="luxurious-script-regular">
+        <span class="transition-down">Stirring</span> <span class="transition-right">my</span></div>
+      <div id="title-bottom" class="instrument-serif-regular">
+        <span class="transition-up-one">MORNING</span><br><span class="transition-up-two">YOGURT</span></div>
+    </div>
+    <div id="copy"></div>
+  </div>
+  <a id="credit" href="https://www.anotherbrowsertab.com" target="_blank" rel="noopener">Another Browser Tab</a>
+  <button id="soundToggle" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><g class="waves"><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/></g><path class="cross" d="M16 9.5l5 5m0-5l-5 5"/></svg></button>
+  <button id="replay" hidden>Replay</button>
+  <div id="loading" role="status">LOADING...</div>
+  <div id="bigText"></div>
+  <div id="veil"></div>
+  <div id="landing" role="dialog" aria-labelledby="landingText" hidden>
+    <div id="landingBox">
+      <p id="landingText">Stir your morning yogurt.</p>
+      <button id="begin" aria-label="Begin, with sound">Begin<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/></svg></button>
+    </div>
+  </div>
+  <img id="tub" src="assets/tub.webp" alt="Tub of yogurt" draggable="false">
+  <img id="spoon" src="assets/spoon.webp" alt="Spoon" draggable="false">
+  <div id="spoonTip" aria-hidden="true">Drag the spoon to stir your yogurt!</div>
+  <div id="phone">
+    <div id="phoneBody">
+      <div id="phoneScreen">
+        <div id="phoneBgLayer"><video id="phoneBgVideo" src="assets/the_real_slow.mp4" autoplay muted loop playsinline></video></div>
+        <div id="phoneBgPauseOverlay"></div>
+        <div id="phoneBgOverlay"></div>
+        <div id="phoneSunrise"><div></div></div>
+        <div id="statusBar" aria-hidden="true">
+          <div id="signalBars" class="signal-full"><span></span><span></span><span></span><span></span></div>
+          <svg id="wifiIcon" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="18" r="1.4" fill="white" stroke="none"/>
+            <path d="M8.5 14.5a5 5 0 0 1 7 0"/><path d="M5.5 11.5a9 9 0 0 1 13 0"/><path d="M2.5 8.5a13 13 0 0 1 19 0"/>
+          </svg>
+          <div id="batteryGroup"><span id="batteryPercent">96%</span><div id="batteryIcon"><div id="batteryFill"></div></div></div>
+        </div>
+        <div id="messageThread" class="message-thread"></div>
+        <div id="threadBar" aria-hidden="true" hidden><i></i></div>
+        <div id="controls"><button id="next" aria-label="next"></button></div>
+        <div id="messageInputBar">
+          <div id="messageInputBox"></div>
+          <button id="sendButton" aria-label="send">
+            <svg class="send" viewBox="0 0 24 24" width="60" height="60" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4.2M5.4 10.8 12 4.2l6.6 6.6"/></svg>
+            <svg class="skip" viewBox="0 0 24 24" width="60" height="60" fill="white" stroke="white" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 6.5v11l8-5.5zM12.5 6.5v11l8-5.5z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </div>
+
+  <script>
+    function loadingFailed() {
+      const body = document.body, loading = document.getElementById("loading");
+      if (!body.classList.contains("loading") || body.classList.contains("failed")) return;
+      body.classList.add("failed");
+      loading.textContent = "Something didn’t load. Tap to try again.";
+      loading.addEventListener("click", () => location.reload());
+    }
+    addEventListener("error", e => { if (e.target === window || e.target.tagName === "SCRIPT") loadingFailed(); }, true);
+    addEventListener("unhandledrejection", loadingFailed);
+  </script>
+  <script src="sync.js?v=1"></script>
+  <script src="yogurt.js?v=1"></script>
+  <script src="phone.js?v=1"></script>
+  <script src="landing.js?v=1"></script>
+  <script src="layout.js?v=1"></script>
+</body>
+</html>

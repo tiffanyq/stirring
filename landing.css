@@ -1,0 +1,148 @@
+/* a light veil over everything until the first screen is ready */
+#loading {
+  position: fixed; inset: 0; z-index: 20012; display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.5); color: black; font: 500 24px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif;
+  opacity: 0; visibility: hidden; transition: opacity 0.6s ease, visibility 0.6s;
+}
+body.loading #loading, body.failed #loading { opacity: 1; visibility: visible; }
+
+/* Until "Begin" a blue-grey lies over everything except the phone and the box. The
+   credit and the sound button still work under it */
+#veil { position: fixed; inset: 0; z-index: 20007; pointer-events: none; background: rgba(104, 120, 140, 0.7); opacity: 0; transition: opacity 0.6s ease; }
+body.landing #veil { opacity: 1; }
+#phone { transition: z-index 0s 0.6s; } /* stays above it until it is gone */
+body.landing #phone { z-index: 20008; transition: none; }
+body.landing #spoon { pointer-events: none; }
+body.landing #phoneScreen #sendButton { background: #8e8e93; cursor: default; }
+body.landing #phoneScreen #sendButton.sending { background: #c7c7cc; }
+
+#landing { position: fixed; inset: 0; z-index: 20010; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+#landing[hidden] { display: none; }
+#landingBox {
+  pointer-events: auto;
+  box-sizing: border-box; width: min(420px, 100cqw - 48px); padding: 40px 32px; text-align: center;
+  display: grid; justify-content: center; /* one column as wide as the text, which the button fills */
+  transform: translateY(-10cqh); /* clear of the phone's opening message */
+  animation: delay-flash-fade-in 1s ease both; /* opacity only, as for "Replay" */
+  background: #fbf5a6; /* the title's yellow */ color: black; font: 500 24px/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+#landingBox p { margin: 0; text-wrap: balance; }
+#begin {
+  display: inline-flex; align-items: center; gap: 12px; padding: 16px 38px; border: 0;
+  border-radius: 0; background: rgb(0, 132, 255); color: white;
+  font: 500 24px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer;
+}
+#begin { margin: 28px 0 0; justify-content: center; }
+#begin:hover { background: white; color: rgb(0, 132, 255); }
+#begin svg { width: 26px; height: 26px; }
+#begin:focus-visible { outline: 2px solid black; outline-offset: 4px; }
+@container (max-width: 500px) {
+  #landingBox { padding: 20px 24px; width: auto; font-size: 16px; }
+  #begin { margin-top: 16px; font-size: 16px; padding: 11px 24px; gap: 9px; }
+  #begin svg { width: 20px; height: 20px; }
+}
+/* between the phone and the yogurt, with the opening message above it, see layout.js */
+body.mobile #landing { align-items: flex-end; box-sizing: border-box; padding-bottom: var(--box-foot); }
+body.mobile #landingBox { transform: none; }
+/* the box would cover half of it; it comes in with the sunrise */
+body.landing #title { opacity: 0; }
+
+/* only the phone while the opening line is typed */
+#tub, #spoon, #soundToggle { transition: filter 1s ease, opacity 0.9s ease, color 0.3s ease; }
+body.landing #credit { transition: opacity 0.9s ease; }
+body.opening #tub, body.opening #spoon, body.opening #soundToggle, body.opening #credit { opacity: 0; pointer-events: none; }
+/* they come in one after the other, see landing.js */
+body.landing:not(.opening) #spoon { transition-delay: var(--reveal-step); }
+body.landing:not(.opening) #credit, body.landing:not(.opening) #soundToggle { transition-delay: calc(var(--reveal-step) * 2); }
+/* the send button isn't there while the message is still being written */
+body.opening #phoneScreen #sendButton:not(.ready) { opacity: 0; pointer-events: none; }
+
+/* A sunrise: the light, low on the right, warms the whole background, climbs and
+   thins out again. Two very soft layers, a wide warm one and a paler one closer
+   to the sun, so there is no disc to see */
+#sunrise { position: absolute; inset: 0; overflow: clip; opacity: 0; pointer-events: none; mix-blend-mode: overlay; }
+#sunrise::before, #sunrise::after { content: ""; position: absolute; left: 0; top: 0; border-radius: 50%; }
+#sunrise::before {
+  width: 240cqmax; height: 240cqmax; margin: -120cqmax 0 0 -120cqmax;
+  background: radial-gradient(circle closest-side, rgba(255, 200, 120, 1), rgba(255, 194, 120, 0.86) 16%, rgba(255, 186, 122, 0.62) 32%, rgba(255, 180, 128, 0.36) 50%, rgba(255, 176, 134, 0.15) 68%, rgba(255, 174, 140, 0.04) 85%, rgba(255, 174, 140, 0));
+}
+#sunrise::after {
+  width: 130cqmax; height: 130cqmax; margin: -65cqmax 0 0 -65cqmax;
+  background: radial-gradient(circle closest-side, rgba(255, 244, 214, 0.8), rgba(255, 240, 204, 0.66) 18%, rgba(255, 234, 194, 0.42) 38%, rgba(255, 228, 186, 0.2) 58%, rgba(255, 224, 180, 0.06) 79%, rgba(255, 224, 180, 0));
+}
+#sunrise.rising { animation: sun-glow var(--sunrise) linear both; }
+#sunrise.rising::before, #sunrise.rising::after { animation: sun-climb var(--sunrise) cubic-bezier(0.25, 0.4, 0.35, 1) both; }
+@keyframes sun-glow {
+  0% { opacity: 0; animation-timing-function: cubic-bezier(0.2, 0.65, 0.45, 1); }
+  38% { opacity: 0.9; animation-timing-function: cubic-bezier(0.5, 0, 0.45, 1); }
+  100% { opacity: 0; }
+}
+@keyframes sun-climb {
+  0% { transform: translate(96cqw, 108cqh); }
+  100% { transform: translate(72cqw, 5cqh); }
+}
+/* the same light in the phone, where it breaks through the dark of the night
+   before. The phone is 1170 x 2532, see phone.css */
+#phoneSunrise { position: absolute; inset: 0; z-index: 1; pointer-events: none; transition: opacity 0.3s ease; }
+#phoneSunrise div { position: absolute; inset: 0; opacity: 0; }
+#phoneSunrise div::before, #phoneSunrise div::after { content: ""; position: absolute; left: 0; top: 0; border-radius: 50%; }
+#phoneSunrise div::before {
+  width: 4400px; height: 4400px; margin: -2200px 0 0 -2200px;
+  background: radial-gradient(circle closest-side, rgba(255, 190, 120, 0.85), rgba(255, 184, 124, 0.72) 16%, rgba(255, 178, 130, 0.52) 32%, rgba(250, 174, 140, 0.3) 50%, rgba(240, 172, 152, 0.13) 68%, rgba(230, 172, 160, 0.03) 85%, rgba(230, 172, 160, 0));
+}
+#phoneSunrise div::after {
+  width: 2400px; height: 2400px; margin: -1200px 0 0 -1200px;
+  background: radial-gradient(circle closest-side, rgba(255, 236, 196, 0.36), rgba(255, 233, 190, 0.3) 18%, rgba(255, 228, 184, 0.19) 38%, rgba(255, 224, 176, 0.09) 58%, rgba(255, 220, 172, 0.03) 79%, rgba(255, 220, 172, 0));
+}
+#phoneSunrise.rising div { animation: sun-glow var(--sunrise) linear both; }
+#phoneSunrise.rising div::before, #phoneSunrise.rising div::after { animation: phone-sun-climb var(--sunrise) cubic-bezier(0.25, 0.4, 0.35, 1) both; }
+@keyframes phone-sun-climb {
+  0% { transform: translate(1080px, 2750px); }
+  100% { transform: translate(800px, 250px); }
+}
+/* the dark lifts with it. Stirring turns the phone grey at once, as ever */
+#phoneScreen #phoneBgPauseOverlay.dawn:not(.paused) { transition: opacity calc(var(--sunrise) * 0.7) cubic-bezier(0.3, 0.2, 0.5, 1); }
+#phoneScreen:has(#phoneBgPauseOverlay.paused) #phoneSunrise { opacity: 0; }
+/* The sunset at the end of the conversation mirrors it: from high up it goes down
+   on the left, softer, in purple, blue and grey, over the page's change from dark
+   grey to light blue */
+#bgPauseOverlay.ended.setting { animation: dusk var(--sunset) linear; }
+@keyframes dusk {
+  0% { background-color: rgb(40, 40, 40); animation-timing-function: ease-out; }
+  22% { background-color: rgba(156, 142, 204, 0.88); }
+  55% { background-color: rgba(162, 160, 218, 0.85); animation-timing-function: ease-in-out; }
+  100% { background-color: rgba(180, 220, 255, 0.8); }
+}
+#sunset { position: fixed; inset: 0; z-index: -1; overflow: clip; opacity: 0; pointer-events: none; }
+#sunset::before, #sunset::after, #phoneSunrise.setting div::before, #phoneSunrise.setting div::after { content: ""; position: absolute; left: 0; top: 0; border-radius: 50%; }
+#sunset::before, #phoneSunrise.setting div::before {
+  background: radial-gradient(circle closest-side, rgba(168, 130, 226, 0.9), rgba(162, 130, 224, 0.76) 16%, rgba(152, 132, 218, 0.54) 32%, rgba(144, 136, 214, 0.32) 50%, rgba(140, 144, 212, 0.14) 68%, rgba(142, 154, 212, 0.04) 85%, rgba(142, 154, 212, 0));
+}
+#sunset::after, #phoneSunrise.setting div::after {
+  background: radial-gradient(circle closest-side, rgba(218, 200, 252, 0.75), rgba(210, 192, 248, 0.6) 18%, rgba(194, 178, 242, 0.38) 38%, rgba(182, 172, 234, 0.18) 58%, rgba(174, 170, 230, 0.05) 79%, rgba(174, 170, 230, 0));
+}
+#sunset::before { width: 220cqmax; height: 220cqmax; margin: -110cqmax 0 0 -110cqmax; }
+#sunset::after { width: 110cqmax; height: 110cqmax; margin: -55cqmax 0 0 -55cqmax; }
+#sunset.setting, #phoneSunrise.setting div { animation: sunset-glow var(--sunset) linear both; }
+#sunset.setting::before, #sunset.setting::after { animation: sun-set var(--sunset) cubic-bezier(0.4, 0.15, 0.7, 0.85) both; }
+#phoneSunrise.setting div::before, #phoneSunrise.setting div::after { animation: phone-sun-set var(--sunset) cubic-bezier(0.4, 0.15, 0.7, 0.85) both; }
+@keyframes sunset-glow {
+  0% { opacity: 0; animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1); }
+  30% { opacity: 0.85; }
+  60% { opacity: 0.75; animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1); }
+  100% { opacity: 0; }
+}
+@keyframes sun-set {
+  0% { transform: translate(28cqw, 5cqh); }
+  100% { transform: translate(4cqw, 108cqh); }
+}
+@keyframes phone-sun-set {
+  0% { transform: translate(370px, 250px); }
+  100% { transform: translate(90px, 2750px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #sunset.setting::before, #sunset.setting::after { animation: none; transform: translate(20cqw, 60cqh); }
+  #phoneSunrise.setting div::before, #phoneSunrise.setting div::after { animation: none; transform: translate(270px, 1300px); }
+  #phoneSunrise.rising div::before, #phoneSunrise.rising div::after { animation: none; transform: translate(900px, 1300px); }
+  #sunrise.rising::before, #sunrise.rising::after { animation: none; transform: translate(80cqw, 60cqh); }
+}
