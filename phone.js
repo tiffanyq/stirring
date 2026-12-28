@@ -1,76 +1,54 @@
 // The phone side: the opening line, the messages and their timing.
 (() => {
-// filled from dialogue.json
-let conversation = { conversation: [] };
-let preamble = { preamble: [] };
+const $ = id => document.getElementById(id);
 
-// --- taking turns ---
-// Only one side moves at a time: while words are being stirred up, the messages wait.
-// Without a new word for this long (ms) they go on
-const YOGURT_ADVANCE_ALLOWABLE_GAP_MS = 400;
-const GATE_POLL_MS = 50;
+// from dialogue.json
+let lines = [];
+let openingLines = [];
+
+let conversationStarted = false;
+let conversationComplete = false; // every message has landed
+let sunsetOver = 0; // when the sunset that starts with that has finished
+
 // How long (ms) a message blinks yellow before it shows as big text, random in between.
 // They take turns: the next one starts once the last big text is gone
 const PENDING_MIN_MS = 500;
 const PENDING_MAX_MS = 2500;
 
-const yogurtSyncChannel = createSyncChannel(); // to and from yogurt.js, see sync.js
-let lastYogurtAdvanceTime = -Infinity;
-const pendingGateIntervals = [];
-
-yogurtSyncChannel.onmessage = (event) => {
-  if (!event.data) return;
-  if (event.data.type === "advance") {
-    lastYogurtAdvanceTime = event.data.time;
-    // does nothing once it has started, which is usually with "Begin"
-    handleStart();
-  } else if (event.data.type === "conversationReset") {
-    resetScript();
-  } else if (event.data.type === "advanceDialogue") {
-    // Enter was pressed
-    handleSendClick();
-  }
-};
-
-function isYogurtAdvancing() {
-  return Date.now() - lastYogurtAdvanceTime <= YOGURT_ADVANCE_ALLOWABLE_GAP_MS;
-}
+// The messages wait while someone stirs, see yogurt.js
+const isStirring = () => window.yogurtPage.isStirring();
+const GATE_POLL_MS = 50;
+const waitingForIdle = new Set();
 
 // runs callback now, or as soon as nobody is stirring
-function whenYogurtIdle(callback) {
-  if (!isYogurtAdvancing()) {
-    callback();
-    return;
-  }
-  const intervalId = setInterval(() => {
-    if (isYogurtAdvancing()) return;
-    clearInterval(intervalId);
-    const idx = pendingGateIntervals.indexOf(intervalId);
-    if (idx !== -1) pendingGateIntervals.splice(idx, 1);
+function whenIdle(callback) {
+  if (!isStirring()) return callback();
+  const id = setInterval(() => {
+    if (isStirring()) return;
+    clearInterval(id);
+    waitingForIdle.delete(id);
     callback();
   }, GATE_POLL_MS);
-  pendingGateIntervals.push(intervalId);
+  waitingForIdle.add(id);
 }
 
 let currentLine = 0;
-const activeLines = [];
+let newestLine = null;
 // lines still to show as big text, in message order
 const waitingLines = [];
 // true from the moment a line turns yellow until its big text has faded out
 let bigTextUnderway = false;
-const DIMMED_OPACITY = 0.7;
+const DIMMED_OPACITY = "0.7";
 const AUTO_ADVANCE_MS = 4000;
 const FIRST_LINE_MS = 2000; // from "Begin", while the battery is still running down
-let activeCircleTimerId = null;
 
 // --- sounds ---
-// played by sync.js. One that can't play yet is dropped, so they don't all go off at
+// played by sound.js. One that can't play yet is dropped, so they don't all go off at
 // once later on
 
 function playSpeakerSound(speaker, isLastLine) {
   const src = isLastLine ? "assets/done.mp3" : speaker === "1" ? "assets/send.mp3" : speaker === "2" ? "assets/notification.mp3" : null;
-  if (!src) return;
-  playTrackedSpeakerSound(src);
+  if (src) playTrackedSpeakerSound(src);
 }
 
 // The typing sound never overlaps the sent and received ones: it waits until this long
@@ -97,16 +75,16 @@ const SPEAKER_OVERLAY_COLORS = { "1": [230, 217, 242], "2": [199, 211, 207] };
 const SPEAKER_OVERLAY_LINGER_MS = 1000;
 const SPEAKER_OVERLAY_FADE_MS = 3000;
 // while someone is stirring
-const YOGURT_GATE_OVERLAY_COLOR = [128, 128, 128]; // grey
-const YOGURT_GATE_FADE_MS = 300;
+const GATE_OVERLAY_COLOR = [128, 128, 128]; // grey
+const GATE_FADE_MS = 300;
 
 let speakerOverlayColor = OVERLAY_ORIGINAL;
 let speakerOverlayFadeStart = -Infinity;
 
 // the fade to and from that grey starts at whatever color is showing
-let yogurtGateActive = false;
-let yogurtGateFadeStart = -Infinity;
-let yogurtGateFadeFromColor = OVERLAY_ORIGINAL;
+let gated = false;
+let gateFadeStart = -Infinity;
+let gateFadeFromColor = OVERLAY_ORIGINAL;
 let lastRenderedOverlayColor = OVERLAY_ORIGINAL;
 
 function easeOutCubic(t) {
@@ -138,36 +116,30 @@ function computeOverlayColor(now) {
 
 function overlayTick() {
   const now = performance.now();
-  const bgOverlay = document.getElementById("phoneBgOverlay");
-
   // grey before "Begin" and while someone stirs, and never again once the messages are done
-  const currentlyGated = !conversationComplete && (!conversationStarted || isYogurtAdvancing());
-  if (currentlyGated !== yogurtGateActive) {
-    yogurtGateActive = currentlyGated;
-    yogurtGateFadeFromColor = lastRenderedOverlayColor;
-    yogurtGateFadeStart = now;
+  const nowGated = !conversationComplete && (!conversationStarted || isStirring());
+  if (nowGated !== gated) {
+    gated = nowGated;
+    gateFadeFromColor = lastRenderedOverlayColor;
+    gateFadeStart = now;
   }
 
-  const dark = document.getElementById("phoneBgPauseOverlay");
-  dark.classList.toggle("paused", currentlyGated);
-  if (currentlyGated && conversationStarted) dark.classList.remove("dawn"); // stirred during the sunrise: back to quick changes
-  document.getElementById("messageThread").classList.toggle("hidden-while-paused", currentlyGated);
+  const dark = $("phoneBgPauseOverlay");
+  dark.classList.toggle("paused", nowGated);
+  if (nowGated && conversationStarted) dark.classList.remove("dawn"); // stirred during the sunrise: back to quick changes
+  $("messageThread").classList.toggle("hidden-while-paused", nowGated);
 
-  runBigText(now, currentlyGated && conversationStarted);
+  runBigText(now, nowGated && conversationStarted);
 
-  const typingSoundShouldPlay = typingIndicatorShowing && !currentlyGated && now >= typingSoundReadyAt;
-  if (typingSoundShouldPlay && typingAudio.paused) {
-    typingAudio.play();
-  } else if (!typingSoundShouldPlay && !typingAudio.paused) {
-    typingAudio.pause();
-  }
+  const typingSoundShouldPlay = typingIndicatorShowing && !nowGated && now >= typingSoundReadyAt;
+  if (typingSoundShouldPlay) typingAudio.play(); else typingAudio.pause();
 
-  const targetColor = yogurtGateActive ? YOGURT_GATE_OVERLAY_COLOR : computeOverlayColor(now);
-  const t = Math.min((now - yogurtGateFadeStart) / YOGURT_GATE_FADE_MS, 1);
-  const [r, g, b] = lerpRGB(yogurtGateFadeFromColor, targetColor, easeOutCubic(t));
+  const targetColor = gated ? GATE_OVERLAY_COLOR : computeOverlayColor(now);
+  const t = Math.min((now - gateFadeStart) / GATE_FADE_MS, 1);
+  const [r, g, b] = lerpRGB(gateFadeFromColor, targetColor, easeOutCubic(t));
 
   lastRenderedOverlayColor = [r, g, b];
-  bgOverlay.style.backgroundColor = `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${OVERLAY_ALPHA})`;
+  $("phoneBgOverlay").style.backgroundColor = `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${OVERLAY_ALPHA})`;
   requestAnimationFrame(overlayTick);
 }
 
@@ -195,7 +167,7 @@ function afterBigTextTime(ms, run) {
   bigTextTimers.push({ at: bigTextClock + ms, run });
 }
 function runBigText(now, avoided) {
-  const layer = document.getElementById("bigText");
+  const layer = $("bigText");
   if (avoided !== layer.classList.contains("avoided")) {
     layer.classList.toggle("avoided", avoided);
     waves = waves.filter(wave => !wave.done);
@@ -237,7 +209,7 @@ function showNextBigText() {
   if (conversationComplete && waitingLines.length === 0) pendingMs = Math.max(pendingMs, sunsetOver - performance.now());
 
   el.classList.remove("shimmer");
-  el.classList.add("active-link", "glitching");
+  el.classList.add("pending");
 
   // on a wait shorter than the sound's lead it starts partway in, so it still peaks on
   // time
@@ -248,73 +220,68 @@ function showNextBigText() {
   afterBigTextTime(pendingMs, () => {
     // the last one brings on the end screen, see yogurt.js
     const isFinal = conversationComplete && waitingLines.length === 0;
-    if (isFinal) yogurtSyncChannel.postMessage({ type: "finalBigText" });
-    flashText(el.textContent, el.classList.contains("speaker-2"), () => {
-      el.classList.remove("active-link", "glitching");
+    if (isFinal) window.yogurtPage.showEndScreen();
+    playBigText(el.textContent, el.classList.contains("speaker-2"), () => {
+      el.classList.remove("pending");
       el.classList.add(isFinal ? "last-word" : "visited");
       bigTextUnderway = false;
-      if (isFinal) yogurtSyncChannel.postMessage({ type: "allFlashesComplete" });
+      if (isFinal) window.yogurtPage.showReplay();
       showNextBigText();
     });
   });
 }
 
+// How long (ms) a big text shows, by its number of words: [up to this many, time]. The
+// 0.5s fade in is part of it, the fade out comes after
+const BIG_TEXT_MS = [[1, 1800], [5, 2600], [10, 3600], [14, 4600], [Infinity, 5500]];
+// once every message has landed and they follow each other right away
+const BIG_TEXT_QUICK_MS = [[1, 1000], [3, 1200], [6, 1600], [10, 2400], [Infinity, 3000]];
 const BIG_TEXT_FADE_OUT_MS = 1400; // see .leaving in yogurt.css
 // yogurt.js draws it
-function flashText(text, isSpeaker2, onComplete) {
-  const wordCount = text.trim().split(/\s+/).filter(Boolean).length;
-  const holdDuration =
-    wordCount <= 1 ? 2000 :
-    wordCount <= 5 ? 3500 :
-    wordCount <= 10 ? 5500 :
-    wordCount <= 14 ? 7000 :
-    8500;
+function playBigText(text, isSpeaker2, onComplete) {
+  const words = text.trim().split(/\s+/).length;
+  const [, shown] = (conversationComplete ? BIG_TEXT_QUICK_MS : BIG_TEXT_MS).find(([most]) => words <= most);
+  const gone = shown + BIG_TEXT_FADE_OUT_MS;
 
-  yogurtSyncChannel.postMessage({ type: "delayFlash", text, isSpeaker2 });
-  afterBigTextTime(900 + holdDuration, () => yogurtSyncChannel.postMessage({ type: "delayFlashEnd" }));
-  afterBigTextTime(900 + holdDuration + BIG_TEXT_FADE_OUT_MS - WAVE_LEAD_MS, playNextWaveEarly);
-  afterBigTextTime(900 + holdDuration + BIG_TEXT_FADE_OUT_MS, onComplete);
+  window.yogurtPage.showBigText(text, isSpeaker2);
+  afterBigTextTime(shown, () => window.yogurtPage.hideBigText());
+  afterBigTextTime(gone - WAVE_LEAD_MS, playNextWaveEarly);
+  afterBigTextTime(gone, onComplete);
 }
 
-function startLinkLifecycle(el) {
-  if (el.dataset.lifecycleStarted) return;
-  el.dataset.lifecycleStarted = "true";
+function queueBigText(el) {
   waitingLines.push(el);
   showNextBigText();
 }
 
-// adds a message to the phone, and lines up the ones before it to become big text
-function placeLine(text, className, isLastLine) {
-  activeLines.forEach(line => {
-    line.style.opacity = String(DIMMED_OPACITY);
-    startLinkLifecycle(line);
-  });
-
-  const speakerMatch = className.match(/speaker-(\d)/);
-  if (speakerMatch) triggerSpeakerOverlay(speakerMatch[1]);
-  if (speakerMatch) playSpeakerSound(speakerMatch[1], isLastLine);
+// adds a message to the phone, and lines up the one before it to become big text
+function placeLine({ text, speaker }, isLastLine) {
+  if (newestLine) {
+    newestLine.style.opacity = DIMMED_OPACITY;
+    queueBigText(newestLine);
+  }
+  triggerSpeakerOverlay(speaker);
+  playSpeakerSound(speaker, isLastLine);
 
   const el = document.createElement("div");
-  el.className = className + " shimmer";
+  el.className = `dialogue-line speaker-${speaker} shimmer`;
   setMessageText(el, text);
   // set before it is on the page, or the fade in wouldn't show
   el.style.opacity = "0";
   el.style.transform = "translateY(24px)";
 
-  document.getElementById("messageThread").appendChild(el);
+  $("messageThread").appendChild(el);
   hugText(el);
   scrollThreadToEnd();
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
-      el.style.opacity = "1";
+      el.style.opacity = el === newestLine ? "1" : DIMMED_OPACITY;
       el.style.transform = "translateY(0)";
     });
   });
 
-  activeLines.push(el);
-
-  return el;
+  newestLine = el;
 }
 
 // the "..." where the next message will appear
@@ -337,7 +304,7 @@ function showTypingIndicator(speaker) {
   const bubble = document.createElement("div");
   bubble.className = "typing-indicator" + (speaker === "1" ? " speaker-1" : "");
   bubble.appendChild(dots);
-  document.getElementById("messageThread").appendChild(bubble);
+  $("messageThread").appendChild(bubble);
   typingIndicatorEl = bubble;
   scrollThreadToEnd();
 }
@@ -398,7 +365,7 @@ async function typeOpening(withSound = false) {
   const caret = document.createElement("span");
   caret.className = "caret";
   draft.append(before, caret, after);
-  document.getElementById("messageInputBox").appendChild(draft);
+  $("messageInputBox").appendChild(draft);
 
   let text = "", at = 0; // at: where the blue line is
   function show(busy = true) {
@@ -438,7 +405,7 @@ async function typeOpening(withSound = false) {
 
   show(false);
   await wait(350);
-  for (const line of preamble.preamble) {
+  for (const line of openingLines) {
     if (text) await type("\n");
     let typed = 0;
     for (const { after, seconds } of line.pauses || []) {
@@ -468,7 +435,7 @@ async function typeOpening(withSound = false) {
     }
   }
   if (!text) { draft.remove(); return; }
-  const sendButton = document.getElementById("sendButton");
+  const sendButton = $("sendButton");
   sendButton.classList.add("ready");
   await wait(SEND_PAUSE_MS);
   // the send button is pressed, and the message leaves a moment later
@@ -480,14 +447,14 @@ async function typeOpening(withSound = false) {
   const sent = document.createElement("div");
   sent.className = "preamble-line preamble-text preamble-sent speaker-1";
   sent.textContent = text;
-  document.getElementById("phoneScreen").appendChild(sent);
+  $("phoneScreen").appendChild(sent);
   hugText(sent);
 }
 
 // The button sends when person 1 is next. Before a message of person 2 there is
 // nothing to send, only a wait to skip
 function setButtonFor(speaker) {
-  const button = document.getElementById("sendButton"), skips = speaker === "2";
+  const button = $("sendButton"), skips = speaker === "2";
   button.classList.toggle("skips", skips);
   button.setAttribute("aria-label", skips ? "fast forward" : "send");
 }
@@ -495,7 +462,7 @@ function setButtonFor(speaker) {
 function clearPreamble() {
   setButtonFor("1"); // whose opening line it is
   preambleRun++;
-  document.getElementById("sendButton").classList.remove("ready", "sending");
+  $("sendButton").classList.remove("ready", "sending");
   document.querySelectorAll(".preamble-line").forEach(el => el.remove());
 }
 
@@ -505,15 +472,15 @@ const BATTERY_DRAIN_MS = 4000; // from "Begin"
 let batteryFrame = null;
 function setBattery(percent) {
   // whole percents only, so it isn't laid out again on every frame of the sunrise
-  const label = Math.round(percent) + "%", number = document.getElementById("batteryPercent");
+  const label = Math.round(percent) + "%", number = $("batteryPercent");
   if (number.textContent === label) return;
   number.textContent = label;
-  document.getElementById("batteryFill").style.width = label;
+  $("batteryFill").style.width = label;
 }
 function drainBattery(on = true) {
   cancelAnimationFrame(batteryFrame);
   setBattery(on ? BATTERY_FULL : BATTERY_LOW);
-  const group = document.getElementById("batteryGroup");
+  const group = $("batteryGroup");
   group.classList.toggle("draining", on);
   if (!on) return;
   const start = performance.now();
@@ -528,142 +495,82 @@ function drainBattery(on = true) {
 
 // Counts down to the next message, frame by frame, so that it can stop while someone is
 // stirring and go on from there
-function startCircleTimer(button, onComplete, duration) {
-  cancelCircleTimer();
-
-  button.style.transition = "none";
-  button.style.setProperty("--fill", "0%");
-  void button.offsetWidth;
-
-  let elapsedMs = 0;
-  let lastFrameTime = null;
-
-  function tick(timestamp) {
-    if (lastFrameTime === null) lastFrameTime = timestamp;
-    const delta = timestamp - lastFrameTime;
-    lastFrameTime = timestamp;
-
-    if (!isYogurtAdvancing()) {
-      elapsedMs = Math.min(elapsedMs + delta, duration);
-      button.style.setProperty("--fill", (elapsedMs / duration) * 100 + "%");
-    }
-
-    if (elapsedMs >= duration) {
-      activeCircleTimerId = null;
-      onComplete();
-      return;
-    }
-    activeCircleTimerId = requestAnimationFrame(tick);
-  }
-
-  activeCircleTimerId = requestAnimationFrame(tick);
+let countdownFrame = null;
+function startCountdown(ms) {
+  stopCountdown();
+  let left = ms, last = null;
+  countdownFrame = requestAnimationFrame(function tick(now) {
+    if (last !== null && !isStirring()) left -= now - last;
+    last = now;
+    if (left > 0) countdownFrame = requestAnimationFrame(tick);
+    else showNextMessage();
+  });
+}
+function stopCountdown() {
+  cancelAnimationFrame(countdownFrame);
 }
 
-function startAutoAdvanceTimer(duration = AUTO_ADVANCE_MS) {
-  startCircleTimer(document.getElementById("next"), advanceScript, duration);
-}
-
-function cancelCircleTimer() {
-  if (activeCircleTimerId !== null) {
-    cancelAnimationFrame(activeCircleTimerId);
-    activeCircleTimerId = null;
-  }
-}
-
-function cancelAutoAdvanceTimer() {
-  cancelCircleTimer();
-}
-
-function goToNextLine() {
-  cancelAutoAdvanceTimer();
-  whenYogurtIdle(advanceScript);
-}
-
-function goToStart() {
-  cancelAutoAdvanceTimer();
-  whenYogurtIdle(handleStart);
-}
-
-function handleSendClick() {
+// the send button, or Enter: the next message right away
+function send() {
   if (window.landing.showing) return;
-  if (conversationStarted) {
-    goToNextLine();
-  } else {
-    goToStart();
-  }
+  stopCountdown();
+  whenIdle(conversationStarted ? showNextMessage : startConversation);
 }
 
-function advanceScript() {
-  const lines = conversation.conversation;
-
-  if (currentLine >= lines.length) {
-    return;
-  }
+function showNextMessage() {
+  if (currentLine >= lines.length) return;
 
   hideTypingIndicator();
   const line = lines[currentLine];
   const isLastLine = currentLine === lines.length - 1;
-  placeLine(line.text, "dialogue-line speaker-" + line.speaker, isLastLine);
+  placeLine(line, isLastLine);
   currentLine++;
 
   if (currentLine >= lines.length) {
-    const nextBtn = document.getElementById("next");
-    nextBtn.disabled = true;
-    nextBtn.style.transition = "none";
-    nextBtn.style.setProperty("--fill", "0%");
-    void nextBtn.offsetWidth;
-    nextBtn.style.transition = "";
-
-    document.getElementById("messageInputBar").style.display = "none";
+    $("messageInputBar").style.display = "none";
     conversationComplete = true;
-    document.getElementById("phoneBgVideo").playbackRate = 0.5;
-    yogurtSyncChannel.postMessage({ type: "conversationComplete" });
+    $("phoneBgVideo").playbackRate = 0.5;
+    window.yogurtPage.conversationOver();
     sunsetOver = performance.now() + window.landing.SUNSET_MS + 1500; // and the light blue has been seen
     // no next line will come to set this one going, so it goes by itself
-    startLinkLifecycle(activeLines[activeLines.length - 1]);
+    queueBigText(newestLine);
     return;
   }
 
   const next = lines[currentLine].speaker;
   setButtonFor(next);
   breathTimer = setTimeout(() => showTypingIndicator(next), next === line.speaker ? SAME_PERSON_BREATH_MS : BREATH_MS);
-  startAutoAdvanceTimer();
+  startCountdown(AUTO_ADVANCE_MS);
 }
 
-let conversationStarted = false;
-// every message has landed
-let conversationComplete = false;
-let sunsetOver = 0; // when the sunset that starts with it has finished
-
-function handleStart() {
+function startConversation() {
   if (conversationStarted) return;
   conversationStarted = true;
 
   clearPreamble();
-  setButtonFor(conversation.conversation[0].speaker);
-  showTypingIndicator(conversation.conversation[0].speaker);
-  startAutoAdvanceTimer(FIRST_LINE_MS);
+  setButtonFor(lines[0].speaker);
+  showTypingIndicator(lines[0].speaker);
+  startCountdown(FIRST_LINE_MS);
 }
 
-function resetScript() {
+function resetPhone() {
   clearPreamble(); // a reset can land while the opening line is still showing
-  document.getElementById("phoneBgVideo").playbackRate = 1;
+  $("phoneBgVideo").playbackRate = 1;
 
   bigTextTimers = [];
   waveUnderway = false;
   waves.forEach(wave => wave.pause());
   waves = [];
 
-  pendingGateIntervals.forEach(id => clearInterval(id));
-  pendingGateIntervals.length = 0;
-
-  cancelCircleTimer();
+  waitingForIdle.forEach(id => clearInterval(id));
+  waitingForIdle.clear();
+  stopCountdown();
 
   document.querySelectorAll(".dialogue-line").forEach(el => el.remove());
   readingBack = false;
   drawThreadBar();
 
-  activeLines.length = 0;
+  newestLine = null;
   waitingLines.length = 0;
   bigTextUnderway = false;
   currentLine = 0;
@@ -672,15 +579,7 @@ function resetScript() {
   conversationComplete = false;
   hideTypingIndicator();
 
-  const nextBtn = document.getElementById("next");
-  nextBtn.disabled = false;
-  nextBtn.style.display = "none";
-  nextBtn.style.transition = "none";
-  nextBtn.style.setProperty("--fill", "0%");
-  void nextBtn.offsetWidth;
-  nextBtn.style.transition = "";
-
-  document.getElementById("messageInputBar").style.display = "flex";
+  $("messageInputBar").style.display = "flex";
 }
 
 // messages wrap by themselves, except that these endings get a line of their own:
@@ -720,11 +619,11 @@ const FITS = [
 ];
 const ROOMY = FITS[2]; // when it scrolls anyway
 function fitConversation() {
-  const thread = document.getElementById("messageThread");
+  const thread = $("messageThread");
   const trial = document.createElement("div");
   trial.className = "message-thread";
   trial.style.visibility = "hidden";
-  conversation.conversation.forEach(line => {
+  lines.forEach(line => {
     const el = document.createElement("div");
     el.className = "dialogue-line speaker-" + line.speaker;
     setMessageText(el, line.text);
@@ -748,14 +647,14 @@ function fitConversation() {
 
 // keeps the newest message in view
 function scrollThreadToEnd() {
-  const thread = document.getElementById("messageThread");
+  const thread = $("messageThread");
   if (!readingBack) thread.scrollTop = thread.scrollHeight;
   drawThreadBar();
 }
 // true while someone has scrolled up, so new messages don't pull them down again
 let readingBack = false;
 function drawThreadBar() {
-  const thread = document.getElementById("messageThread"), bar = document.getElementById("threadBar");
+  const thread = $("messageThread"), bar = $("threadBar");
   const all = thread.scrollHeight, seen = thread.clientHeight;
   bar.hidden = all <= seen + 2;
   if (bar.hidden) return;
@@ -763,7 +662,7 @@ function drawThreadBar() {
   bar.firstElementChild.style.top = thread.scrollTop / all * 100 + "%";
 }
 function setUpThreadBar() {
-  const thread = document.getElementById("messageThread"), bar = document.getElementById("threadBar");
+  const thread = $("messageThread"), bar = $("threadBar");
   const noteReading = () => { readingBack = thread.scrollTop + thread.clientHeight < thread.scrollHeight - 60; };
   let byHand = 0; // only scrolling done by a person counts
   for (const type of ["wheel", "touchmove"]) thread.addEventListener(type, () => { byHand = performance.now(); }, { passive: true });
@@ -788,13 +687,15 @@ function setUpThreadBar() {
 // what the other scripts use
 window.phonePage = {
   setDialogue(data) {
-    preamble = { preamble: data.preamble };
-    conversation = { conversation: data.conversation };
+    openingLines = data.preamble;
+    lines = data.conversation;
   },
   drainBattery,
   chargeBattery() { drainBattery(false); setBattery(BATTERY_FULL); },
   typeOpening,
-  start: handleStart,
+  start: startConversation,
+  send,
+  reset: resetPhone,
   // after a change of size
   refit() {
     fitConversation();
@@ -806,7 +707,6 @@ window.phonePage = {
 document.addEventListener("DOMContentLoaded", () => {
   requestAnimationFrame(overlayTick);
   setUpThreadBar();
-  document.getElementById("next").addEventListener("click", goToNextLine);
-  document.getElementById("sendButton").addEventListener("click", handleSendClick);
+  $("sendButton").addEventListener("click", send);
 });
 })();

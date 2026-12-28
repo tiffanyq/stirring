@@ -1,4 +1,5 @@
 (() => {
+  const $ = id => document.getElementById(id);
   const SUNRISE_MS = 5000, SUNSET_MS = 6000;
   // Once the opening message has been sent: the yogurt, a step later the spoon, and
   // another step later the box, with the credit and the sound button
@@ -9,9 +10,9 @@
   const SOUNDS_MAX_MS = 12000; // the same for the sounds, which "Begin" waits for
   const FONTS = "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Luxurious+Script&family=TikTok+Sans:opsz,slnt,wdth,wght@12..36,-6..0,75..150,300..900&display=swap";
   const body = document.body;
-  const layer = document.getElementById("landing");
-  const suns = [document.getElementById("sunrise"), document.getElementById("phoneSunrise")];
-  const phoneDark = document.getElementById("phoneBgPauseOverlay");
+  const layer = $("landing");
+  const suns = [$("sunrise"), $("phoneSunrise")];
+  const phoneDark = $("phoneBgPauseOverlay");
   let sunriseTimer = null;
   let dialogueArrived;
   const dialogue = new Promise(resolve => { dialogueArrived = resolve; });
@@ -34,7 +35,7 @@
   }
   const pictures = [...document.querySelectorAll("#tub, #spoon")].map(img => img.decode());
   const ready = Promise.race([
-    Promise.allSettled([dialogue, fonts(), firstFrame(document.getElementById("bgVideo")), ...pictures]),
+    Promise.allSettled([dialogue, fonts(), firstFrame($("bgVideo")), ...pictures]),
     new Promise(resolve => setTimeout(resolve, LOADING_MAX_MS))
   ]).then(() => {
     window.pageLayout.refit(); // the real fonts have different widths
@@ -53,7 +54,7 @@
   }
   // The end of the conversation: the same light goes down on the left, in
   // purple, blue and grey, and leaves the page in its light blue
-  const dusk = [document.getElementById("bgPauseOverlay"), document.getElementById("sunset"), suns[1]];
+  const dusk = [$("bgPauseOverlay"), $("sunset"), suns[1]];
   let sunsetTimer = null;
   function stopSunset() {
     clearTimeout(sunsetTimer);
@@ -103,7 +104,7 @@
   };
 
   // Safari doesn't always follow the link's own target="_blank"
-  document.getElementById("credit").addEventListener("click", e => {
+  $("credit").addEventListener("click", e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const tab = window.open("", "_blank");
     if (!tab) return; // blocked: then the link itself
@@ -116,9 +117,9 @@
   document.addEventListener("keydown", e => {
     if (e.key !== "Enter" || e.repeat || layer.hidden || e.target.closest("a, button, input, textarea, select")) return;
     e.preventDefault(); // or it would also send the first message
-    document.getElementById("begin").click();
+    $("begin").click();
   });
-  document.getElementById("begin").addEventListener("click", e => {
+  $("begin").addEventListener("click", e => {
     e.currentTarget.blur(); // so the next key press stirs
     layer.hidden = true;
     body.classList.remove("landing");

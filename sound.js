@@ -1,17 +1,4 @@
-const syncChannels = [];
-function createSyncChannel() {
-  const channel = {
-    onmessage: null,
-    postMessage(data) {
-      syncChannels.forEach(other => {
-        if (other !== channel && other.onmessage) other.onmessage({ data });
-      });
-    }
-  };
-  syncChannels.push(channel);
-  return channel;
-}
-
+// All the sound: short ones and loops through Web Audio, long music through <audio>.
 const sound = (() => {
   const SHORT = ["send", "notification", "done", "typing", "wave", "yogurt"].map(name => `assets/${name}.mp3`);
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);

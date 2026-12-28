@@ -1,133 +1,75 @@
-/* Ported from showcase-yogurt/style.css */
-html {
-  height: 100%;
-  scrollbar-width: none; /* firefox */
-  -ms-overflow-style: none; /* old edge */
-}
+/* The yogurt side: the title, the words, the tub and spoon, the tooltip and the big text.
+   Where things stand comes from layout.js */
+html { height: 100%; scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+body { margin: 0; min-height: 100vh; }
 
-html::-webkit-scrollbar {
-  display: none; /* chrome/safari */
-}
+/* the mouse hasn't moved for a while, see resetCursorIdleTimer() in yogurt.js */
+html.cursor-idle, html.cursor-idle * { cursor: none !important; }
 
-/* toggled by resetCursorIdleTimer() in script.js after CURSOR_IDLE_MS with
-   no mouse movement - !important so it wins over any element's own
-   explicit cursor (buttons' cursor:pointer, #spoon's cursor:grab, etc) */
-html.cursor-idle, html.cursor-idle * {
-  cursor: none !important;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-}
-
-#bgLayer {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-}
-
+/* --- background --- */
+#bgLayer { position: fixed; inset: 0; z-index: -1; }
+/* dark grey while nobody stirs, light blue once the conversation is over */
 #bgPauseOverlay {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background-color: #282828;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 300ms ease;
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-color: #282828; opacity: 0; transition: opacity 300ms ease;
 }
+#bgPauseOverlay.paused { opacity: 1; }
+#bgPauseOverlay.ended { background-color: rgba(180, 220, 255, 0.8); }
 
-#bgPauseOverlay.paused {
-  opacity: 1;
-}
-
-#bgPauseOverlay.ended {
-  background-color: rgba(180, 220, 255, 0.8);
-}
-
-#title {
-  text-align: center;
-  padding-top: 24px;
-  padding-bottom: 12px;
-  color: #fbf5a6;
-  transition: opacity 300ms ease; /* matches #bgPauseOverlay's own fade */
-}
-
-
-#title, #copy span { transition: color 300ms ease, opacity 300ms ease; }
-#title.hidden-while-paused { color: var(--faint-text); }
-#copy.hidden-while-paused span { color: var(--faint-text) !important; }
-/* once the conversation is over the title goes for good */
-#textBox:has(.conversation-over) #title { opacity: 0; }
-
+/* --- title and words --- */
+#title { padding: 24px 0 12px; text-align: center; color: #fbf5a6; }
 #title-top {
+  font-family: "Luxurious Script", cursive;
   /* the thin script gets hard to read when small, so it shrinks less than the
      rest: up to 25% bigger by the time everything is at half size */
   font-size: calc(42px * var(--text-scale) * clamp(1, 1.5 - 0.5 * var(--text-scale), 1.25));
 }
-
-#title-bottom {
-  font-size: calc(84px * var(--text-scale));
-  margin-top: 0px;
-  line-height: 0.833;
-}
+#title-bottom { font-family: "Instrument Serif", serif; font-size: calc(84px * var(--text-scale)); line-height: 0.833; }
 
 #copy {
-  padding: 12px calc(40px * var(--text-scale));
-  width: 100%;
-  box-sizing: border-box;
-  margin: 0 auto;
-  margin-top: 48px;
-  font-family: "TikTok Sans", sans-serif;
-  color: white;
-  font-size: calc(40px * var(--text-scale));
-  transition: opacity 300ms ease; /* matches #bgPauseOverlay's own fade */
-  padding-bottom: 24px;
+  box-sizing: border-box; width: 100%; margin: 24px auto 0; padding: 0 calc(40px * var(--text-scale));
+  min-height: 1em; /* room for the first line from the start, so it doesn't jump */
+  color: white; font-family: "TikTok Sans", sans-serif; font-size: calc(40px * var(--text-scale));
   line-height: 1.08; /* just enough that g and y don't touch the line below */
+  transition: opacity 300ms ease;
 }
 
-#copy.conversation-over {
-  opacity: 0.5;
-}
+#title, #copy span { transition: color 300ms ease, opacity 300ms ease; }
+#title.hidden-while-paused { color: var(--faint-text); }
+#copy.hidden-while-paused span { color: var(--faint-text) !important; }
+/* once the conversation is over the words turn white and the title goes for good */
+#copy.conversation-over { opacity: 0.5; }
+#copy.conversation-over span { color: white !important; }
+#textBox:has(.conversation-over) #title { opacity: 0; }
 
-#copy.conversation-over span {
-  color: white !important;
-}
+/* the title slides in, see replayTitleAnimation() in yogurt.js */
+.transition-down, .transition-right, .transition-up-one, .transition-up-two { display: inline-block; }
+.transition-down { animation: slideDown 0.6s ease-out both; }
+.transition-right { animation: slideLeft 1.2s ease-out 0.2s both; }
+.transition-up-one { animation: slideUpOne 0.6s ease-out 0.4s both; }
+.transition-up-two { animation: slideUpTwo 0.8s ease-out 0.6s both; }
+@keyframes slideDown { from { transform: translateY(-60%); opacity: 0.2; } to { transform: translateY(0); opacity: 1; } }
+@keyframes slideLeft { from { transform: translateX(60%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes slideUpOne { from { transform: translateY(30%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes slideUpTwo { from { transform: translateY(60%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
-.instrument-serif-regular {
-  font-family: "Instrument Serif", serif;
-  font-weight: 400;
-  font-style: normal;
-}
-
-.instrument-serif-regular-italic {
-  font-family: "Instrument Serif", serif;
-  font-weight: 400;
-  font-style: italic;
-}
-
-.luxurious-script-regular {
-  font-family: "Luxurious Script", cursive;
-  font-weight: 400;
-  font-style: normal;
-}
-
+/* --- tub and spoon --- */
 #tub {
-  position: fixed; /* place and size come from layout.js */
-  aspect-ratio: 500 / 612;
-  z-index: 9999;
+  position: fixed; aspect-ratio: 500 / 612; z-index: 20003;
+  pointer-events: none; /* lets you pick the spoon back up when it is sunk behind the tub */
 }
-
 #spoon {
-  position: fixed;
-  aspect-ratio: 500 / 627;
-  z-index: 500;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-drag: none;
+  position: fixed; aspect-ratio: 500 / 627; z-index: 20002;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-drag: none;
 }
+#spoon.dragging { cursor: grabbing; }
+/* the photos are quite grey; this brightens them without blowing out the white */
+#tub, #spoon { filter: brightness(1.35) contrast(1.28) saturate(1.25); }
+/* once the conversation is over */
+#tub.spent, #spoon.spent { filter: brightness(1.35) contrast(1.28) saturate(0); }
 
+/* --- tooltip above the spoon --- */
 #spoonTip {
   --tip: #fbf5a6; /* the title's yellow */
   position: fixed; z-index: 20006; /* over everything, the big text too */ padding: 10px 14px; white-space: nowrap; pointer-events: none;
@@ -147,108 +89,20 @@ body {
   50% { --tip: rgb(0, 132, 255); color: white; }
 }
 
-#spoon.dragging {
-  cursor: grabbing;
-}
-
-.delay-flash {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  box-sizing: border-box;
-  width: calc(var(--stage-unit) * 96); /* set in layout.js */
+/* --- big text --- */
+.big-text {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  box-sizing: border-box; width: calc(var(--stage-unit) * 96); /* set in layout.js */
   padding: 0.04em var(--stage-unit) 0.16em; /* room for descenders and the outline */
-  text-wrap: balance; /* no single word left over on its own line */
+  color: rgb(0, 132, 255); font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: bold;
   line-height: 1; /* the font size comes from fitBigText() in yogurt.js */
-  color: rgb(0, 132, 255);
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-weight: bold;
-  text-align: left;
-  -webkit-text-stroke: clamp(2px, 0.066em, 8px) white;
-  paint-order: stroke fill;
+  text-align: left; text-wrap: balance; /* no single word left over on its own line */
+  -webkit-text-stroke: clamp(2px, 0.066em, 8px) white; paint-order: stroke fill;
   pointer-events: none;
-  animation: delay-flash-fade-in 0.5s ease forwards;
+  animation: fade-in 0.5s ease forwards;
 }
-.delay-flash.leaving { animation: big-text-fade-out 1.4s ease-out forwards; }
-@keyframes big-text-fade-out { from { opacity: 1; } to { opacity: 0; } }
+.big-text.speaker-2 { color: rgb(255, 0, 0); }
+.big-text.leaving { animation: fade-out 1.4s ease-out forwards; }
 
-.delay-flash.speaker-2 {
-  color: rgb(255, 0, 0);
-}
-
-@keyframes delay-flash-fade-in {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-.transition-down,
-.transition-right,
-.transition-up-one,
-.transition-up-two {
-  display: inline-block;
-}
-
-.transition-down {
-  animation: 0.6s ease-out 0s 1 both slideDown;
-}
-
-.transition-right {
-  animation: 1.2s ease-out 0.2s 1 both slideLeft;
-}
-
-.transition-up-one {
-  animation: 0.6s ease-out 0.4s 1 both slideUpOne;
-}
-
-.transition-up-two {
-  animation: 0.8s ease-out 0.6s 1 both slideUpTwo;
-}
-
-@keyframes slideDown {
-  0% {
-    transform: translateY(-60%);
-    opacity: 0.2;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-@keyframes slideLeft {
-  0% {
-    transform: translateX(60%);
-    opacity: 0;
-  }
-  100% {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes slideUpOne {
-  0% {
-    transform: translateY(30%);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-@keyframes slideUpTwo {
-  0% {
-    transform: translateY(60%);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }

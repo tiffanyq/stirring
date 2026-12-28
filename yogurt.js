@@ -1,16 +1,10 @@
 // The yogurt side: the text, the stirring, the music and the big text.
 (() => {
 
-const yogurtSyncChannel = createSyncChannel(); // to and from phone.js, see sync.js
-
-function broadcastYogurtAdvance() {
-  yogurtSyncChannel.postMessage({ type: "advance", time: Date.now() });
-  lastLocalAdvanceTime = Date.now();
-  yogurtHasEverAdvanced = true;
-}
+const $ = id => document.getElementById(id);
 
 // false until the first stir. Until then the title stays yellow
-let yogurtHasEverAdvanced = false;
+let hasStirred = false;
 
 // First stage of the ending, once every message has landed: the page turns light
 // blue, the yogurt and spoon lose their color, and stirring adds words silently
@@ -25,7 +19,7 @@ function endYogurtExperience() {
   showSpoonTip(false);
   setYogurtSpent(true);
   // all words turn white
-  document.getElementById("copy").classList.add("conversation-over");
+  $("copy").classList.add("conversation-over");
 
   // crossfades into the ending track, so there is no gap. It's already playing, silently
   endingTrack.currentTime = ENDING_TRACK_START_S;
@@ -37,22 +31,20 @@ function endYogurtExperience() {
 function showEndScreen() {
   atEndScreen = true;
   stopSpoonDrag();
-  document.getElementById("stage").classList.add("at-end");
+  $("stage").classList.add("at-end");
   window.pageLayout.freezeSpoon();
 }
 
 function setYogurtSpent(spent) {
-  document.getElementById("tub").classList.toggle("spent", spent);
-  document.getElementById("spoon").classList.toggle("spent", spent);
+  $("tub").classList.toggle("spent", spent);
+  $("spoon").classList.toggle("spent", spent);
 }
 
-// without a new word for this long (ms), the yogurt side counts as paused
-const YOGURT_IDLE_GAP_MS = 400; // the same as the phone's, so both sides switch at once
-let lastLocalAdvanceTime = -Infinity;
-
-function isYogurtLocallyAdvancing() {
-  return Date.now() - lastLocalAdvanceTime <= YOGURT_IDLE_GAP_MS;
-}
+// Only one side moves at a time: while words are being stirred up, the messages wait.
+// Without a new word for this long (ms) the stirring counts as stopped
+const STIR_IDLE_MS = 400;
+let lastStirredAt = -Infinity;
+const isStirring = () => Date.now() - lastStirredAt <= STIR_IDLE_MS;
 
 // --- music ---
 // the stirring sound, only heard while words are being added
@@ -100,43 +92,22 @@ function stopTrack(track) {
 }
 
 // browsers only allow sound after a tap or key press, so this runs on each of them
-function tryStartBackingTrack() {
+function resumeMusic() {
   if (window.landing.showing) return;
   const track = conversationOver ? endingTrack : backingTrack;
-  if (track.paused) {
-    track.play().catch(() => {});
-  }
+  if (track.paused) track.play().catch(() => {});
 }
 // on a touch screen only the end of a touch counts as a tap
-for (const type of ["pointerdown", "touchend", "click", "keydown"]) document.addEventListener(type, tryStartBackingTrack);
-
-// messages from the phone side, see phone.js
-yogurtSyncChannel.onmessage = (event) => {
-  if (!event.data) return;
-  if (event.data.type === "conversationComplete") {
-    endYogurtExperience();
-    window.landing.sunset();
-  } else if (event.data.type === "finalBigText") {
-    showEndScreen();
-  } else if (event.data.type === "allFlashesComplete") {
-    document.getElementById("replay").hidden = false;
-  } else if (event.data.type === "conversationReset") {
-    resetYogurt();
-  } else if (event.data.type === "delayFlash") {
-    showBigText(event.data.text, event.data.isSpeaker2);
-  } else if (event.data.type === "delayFlashEnd") {
-    document.querySelectorAll(".delay-flash").forEach(el => el.classList.add("leaving"));
-  }
-};
+for (const type of ["pointerdown", "touchend", "click", "keydown"]) document.addEventListener(type, resumeMusic);
 
 // The big text over the whole page. phone.js decides when it comes and goes, and hides
 // it while someone stirs
 function showBigText(text, isSpeaker2) {
-  const flash = document.createElement("div");
-  flash.className = "delay-flash" + (isSpeaker2 ? " speaker-2" : "") + (conversationOver ? " everywhere" : "");
-  flash.textContent = text;
-  flash.addEventListener("animationend", () => { if (flash.classList.contains("leaving")) flash.remove(); });
-  document.getElementById("bigText").appendChild(flash);
+  const el = document.createElement("div");
+  el.className = "big-text" + (isSpeaker2 ? " speaker-2" : "") + (conversationOver ? " everywhere" : "");
+  el.textContent = text;
+  el.addEventListener("animationend", () => { if (el.classList.contains("leaving")) el.remove(); });
+  $("bigText").appendChild(el);
   fitBigText();
 }
 
@@ -149,10 +120,10 @@ const BIG_TEXT_MIN_FONT_PX = 10;
 
 function fitBigText() {
   const room = window.pageLayout.area().h;
-  document.querySelectorAll(".delay-flash").forEach(flash => {
+  document.querySelectorAll(".big-text").forEach(el => {
     const fits = size => {
-      flash.style.fontSize = size + "px";
-      return flash.offsetHeight <= room * BIG_TEXT_MAX_HEIGHT_RATIO && flash.scrollWidth <= flash.clientWidth;
+      el.style.fontSize = size + "px";
+      return el.offsetHeight <= room * BIG_TEXT_MAX_HEIGHT_RATIO && el.scrollWidth <= el.clientWidth;
     };
     let low = BIG_TEXT_MIN_FONT_PX;
     let high = room * BIG_TEXT_MAX_FONT_RATIO;
@@ -160,55 +131,51 @@ function fitBigText() {
       const middle = (low + high) / 2;
       if (fits(middle)) low = middle; else high = middle;
     }
-    flash.style.fontSize = Math.max(low * BIG_TEXT_EASE, BIG_TEXT_MIN_FONT_PX) + "px";
+    el.style.fontSize = Math.max(low * BIG_TEXT_EASE, BIG_TEXT_MIN_FONT_PX) + "px";
 
     // the lines share a left edge, but the block as a whole sits in the middle
     // of the page: move it over by however far its longest line is off centre
-    flash.style.marginLeft = "";
-    const words = document.createRange();
-    words.selectNodeContents(flash);
-    const lines = [...words.getClientRects()];
-    const box = flash.getBoundingClientRect();
+    el.style.marginLeft = "";
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const lines = [...range.getClientRects()];
+    const box = el.getBoundingClientRect();
     const off = box.left + box.right - Math.min(...lines.map(l => l.left)) - Math.max(...lines.map(l => l.right));
-    const scale = box.width / flash.offsetWidth; // the mobile view is drawn scaled
-    flash.style.marginLeft = off / 2 / scale + "px";
+    const scale = box.width / el.offsetWidth; // the mobile view is drawn scaled
+    el.style.marginLeft = off / 2 / scale + "px";
   });
 }
 
-let dialogue = []; // one word each, from "thoughts" in dialogue.json
-let counter = 0;
-const TEXT_WEIGHTS = [300,400,500,600,700,800,900];
-const TEXT_SLANTS = [-6,-5,-4,-3,-2,-1,0];
-const TEXT_WIDTHS = [75,87.5,100,11.5,125,150];
+let words = []; // one each, from "thoughts" in dialogue.json
+let nextWord = 0;
+const TEXT_WEIGHTS = [300, 400, 500, 600, 700, 800, 900];
+const TEXT_SLANTS = [-6, -5, -4, -3, -2, -1, 0];
+const TEXT_WIDTHS = [75, 87.5, 100, 11.5, 125, 150];
 const COLORS = ["#ffa9a9", "#fff783", "#98d6ff", "#ffc890"];
 
 // adds the next word and moves the spoon along
-function addDialogue(e) {
-  if (atEndScreen || !dialogue.length) return;
+function addWord() {
+  if (atEndScreen || !words.length) return;
   dragTipLater();
-  const copy = document.getElementById("copy");
-  const newStyle = getStyle();
-  const newString = "<span style='" + newStyle + "'>" +dialogue[counter] + "</span>";
-  const newCopy = copy.innerHTML + " " + newString;
-  copy.innerHTML = newCopy;
+  const word = document.createElement("span");
+  word.style.cssText = randomStyle();
+  word.textContent = words[nextWord];
+  $("copy").append(" ", word);
   scrollTextToEnd();
   // once the conversation is over the two sides no longer take turns. The
   // stirring sound follows this too, so it stays silent
-  if (!conversationOver) broadcastYogurtAdvance();
-  counter++;
-  if (counter == dialogue.length) {
-    counter = 0; // repeat the dialogue if needed
+  if (!conversationOver) {
+    lastStirredAt = Date.now();
+    hasStirred = true;
+    window.phonePage.start(); // does nothing if "Begin" already did
   }
+  nextWord = (nextWord + 1) % words.length; // from the top again after the last one
   stirSpoonAlongOval();
 }
 
-function getStyle() {
-  const weight = TEXT_WEIGHTS[Math.floor(Math.random() * TEXT_WEIGHTS.length)];
-  const slant =  TEXT_SLANTS[Math.floor(Math.random() * TEXT_SLANTS.length)];
-  const width =  TEXT_WIDTHS[Math.floor(Math.random() * TEXT_WIDTHS.length)];
-  let str = "font-weight:"+weight.toString()+";" + 'font-variation-settings:"slnt" ' + slant.toString() + ', "wdth" ' + width.toString() +';';
-  str += "color:" + COLORS[Math.floor(Math.random() * COLORS.length)] + ";";
-  return str;
+const pick = list => list[Math.floor(Math.random() * list.length)];
+function randomStyle() {
+  return `font-weight: ${pick(TEXT_WEIGHTS)}; font-variation-settings: "slnt" ${pick(TEXT_SLANTS)}, "wdth" ${pick(TEXT_WIDTHS)}; color: ${pick(COLORS)};`;
 }
 
 // at least this long (ms) between words, so a fast drag doesn't add too many
@@ -217,10 +184,6 @@ const STIR_DEBOUNCE_MS = 50;
 let spoonDragOffsetX = 0;
 let spoonDragOffsetY = 0;
 let lastStirTime = 0;
-
-function positionSpoonNextToTub() {
-  window.pageLayout.restSpoon();
-}
 
 // The tooltip above the spoon: how to stir, from the start until the first
 // stir, what to do with the spoon once it is picked up, and "Drag to stir" when it
@@ -233,7 +196,7 @@ const DRAG_TIP_SHOWN_MS = 2400; // its 0.4s fade in included. Then it fades out,
 let tipTimer = null;
 function showSpoonTip(on) {
   clearTimeout(tipTimer);
-  document.getElementById("spoonTip").classList.remove("on", "blink", "fading");
+  $("spoonTip").classList.remove("on", "blink", "fading");
   if (!on) return;
   tipTimer = setTimeout(() => {
     putUpTip(START_TIP);
@@ -241,19 +204,19 @@ function showSpoonTip(on) {
   }, TIP_AFTER_MS);
 }
 function putUpTip(text) {
-  const tip = document.getElementById("spoonTip");
+  const tip = $("spoonTip");
   tip.textContent = text;
   placeSpoonTip();
   tip.classList.add("on");
 }
 function tipIsUp(text) {
-  const tip = document.getElementById("spoonTip");
+  const tip = $("spoonTip");
   return tip.classList.contains("on") && tip.textContent === text;
 }
 function blinkTipLater() {
   if (!tipIsUp(START_TIP)) return;
   tipTimer = setTimeout(() => {
-    if (!document.getElementById("spoon").classList.contains("dragging")) document.getElementById("spoonTip").classList.add("blink");
+    if (!$("spoon").classList.contains("dragging")) $("spoonTip").classList.add("blink");
   }, TIP_BLINK_AFTER_MS);
 }
 // after every word, so it only comes up once the stirring has stopped
@@ -264,7 +227,7 @@ function dragTipLater() {
     if (!isSpoonInsideTub()) return;
     putUpTip(DRAG_TIP);
     tipTimer = setTimeout(() => {
-      const tip = document.getElementById("spoonTip");
+      const tip = $("spoonTip");
       tip.classList.add("fading");
       tip.classList.remove("on");
     }, DRAG_TIP_SHOWN_MS);
@@ -273,8 +236,8 @@ function dragTipLater() {
 
 // follows the spoon, pointing at the end of its handle
 function placeSpoonTip() {
-  const tip = document.getElementById("spoonTip");
-  const spoon = window.pageLayout.rectOf(document.getElementById("spoon"));
+  const tip = $("spoonTip");
+  const spoon = window.pageLayout.rectOf($("spoon"));
   const handle = spoon.left + spoon.width * SPOON_HANDLE.x;
   const half = tip.offsetWidth / 2, edge = 12;
   const middle = Math.max(edge + half, Math.min(window.pageLayout.area().w - edge - half, handle));
@@ -297,9 +260,9 @@ let stirAngleDeg = 0;
 
 // one step around the oval, for stirring with the keyboard
 function stirSpoonAlongOval() {
-  const spoon = document.getElementById("spoon");
+  const spoon = $("spoon");
   if (spoon.classList.contains("dragging")) return; // don't fight the user's own drag
-  const tub = document.getElementById("tub");
+  const tub = $("tub");
   const tubRect = window.pageLayout.rectOf(tub);
   const spoonRect = window.pageLayout.rectOf(spoon);
 
@@ -319,7 +282,7 @@ function stirSpoonAlongOval() {
 }
 
 function startSpoonDrag(e) {
-  const spoon = document.getElementById("spoon");
+  const spoon = $("spoon");
   const rect = window.pageLayout.rectOf(spoon);
   const point = window.pageLayout.pointOf(e);
   spoonDragOffsetX = point.x - rect.left;
@@ -335,19 +298,19 @@ function startSpoonDrag(e) {
 }
 
 function dragSpoon(e) {
-  const spoon = document.getElementById("spoon");
+  const spoon = $("spoon");
   const point = window.pageLayout.pointOf(e);
   spoon.style.left = (point.x - spoonDragOffsetX) + "px";
   spoon.style.top = (point.y - spoonDragOffsetY) + "px";
   placeSpoonTip();
   if (tipIsUp(DRAG_TIP) && !isSpoonInsideTub()) showSpoonTip(false);
-  maybeAdvanceFromStirring();
+  stirWithSpoon();
 }
 
 function stopSpoonDrag() {
-  const spoon = document.getElementById("spoon");
+  const spoon = $("spoon");
   if (tipIsUp(STIR_TIP)) { // let go without having stirred
-    if (yogurtHasEverAdvanced) showSpoonTip(false);
+    if (hasStirred) showSpoonTip(false);
     else putUpTip(START_TIP);
     blinkTipLater();
   }
@@ -358,8 +321,8 @@ function stopSpoonDrag() {
 
 // whether the middle of the spoon is over the yogurt
 function isSpoonInsideTub() {
-  const spoonRect = document.getElementById("spoon").getBoundingClientRect();
-  const tubRect = document.getElementById("tub").getBoundingClientRect();
+  const spoonRect = $("spoon").getBoundingClientRect();
+  const tubRect = $("tub").getBoundingClientRect();
   const spoonCenterX = spoonRect.left + spoonRect.width / 2;
   const spoonCenterY = spoonRect.top + spoonRect.height / 2;
   return (
@@ -369,12 +332,12 @@ function isSpoonInsideTub() {
 }
 
 // runs on every movement of a drag
-function maybeAdvanceFromStirring() {
+function stirWithSpoon() {
   if (!isSpoonInsideTub()) return;
   const now = Date.now();
   if (now - lastStirTime < STIR_DEBOUNCE_MS) return;
   lastStirTime = now;
-  addDialogue();
+  addWord();
 }
 
 // the background slowly cycles through these
@@ -420,18 +383,18 @@ function animateOverlay(timestamp) {
   const b = Math.round(lerp(from[2], to[2], t));
 
   const colorOverlay = `linear-gradient(rgba(${r}, ${g}, ${b}, ${OVERLAY_ALPHA}), rgba(${r}, ${g}, ${b}, ${OVERLAY_ALPHA}))`;
-  document.getElementById("bgTint").style.backgroundImage = conversationOver
+  $("bgTint").style.backgroundImage = conversationOver
     ? ENDED_DARK_OVERLAY
     : `${DARK_OVERLAY}, ${colorOverlay}`;
-  document.getElementById("bgVideo").playbackRate = conversationOver ? 0.5 : 1;
+  $("bgVideo").playbackRate = conversationOver ? 0.5 : 1;
 
-  const advancing = isYogurtLocallyAdvancing();
-  const overlayEl = document.getElementById("bgPauseOverlay");
-  const copyEl = document.getElementById("copy");
-  const titleEl = document.getElementById("title");
+  const stirring = isStirring();
+  const overlayEl = $("bgPauseOverlay");
+  const copyEl = $("copy");
+  const titleEl = $("title");
 
   // from "Begin" to the first stir: the sunrise slowly fades into the grey, see layout.css
-  overlayEl.classList.toggle("waiting", !window.landing.showing && !yogurtHasEverAdvanced && !atEndScreen);
+  overlayEl.classList.toggle("waiting", !window.landing.showing && !hasStirred && !atEndScreen);
 
   if (conversationOver) {
     // light blue first, then dark grey at the end screen, see layout.css
@@ -442,22 +405,18 @@ function animateOverlay(timestamp) {
   } else {
     // grey from "Begin" on, whenever nobody is stirring. The onboarding before
     // that shows the scene
-    const showPausedOverlay = !window.landing.showing && !advancing;
+    const showPausedOverlay = !window.landing.showing && !stirring;
     overlayEl.classList.toggle("paused", showPausedOverlay);
     // the words and title turn faint grey with it. The title keeps its yellow until the
     // first stir, so that its entrance can be seen
     copyEl.classList.toggle("hidden-while-paused", showPausedOverlay);
-    titleEl.classList.toggle("hidden-while-paused", showPausedOverlay && yogurtHasEverAdvanced);
+    titleEl.classList.toggle("hidden-while-paused", showPausedOverlay && hasStirred);
   }
 
   // on mobile the words run over the phone while someone stirs
-  document.body.classList.toggle("words-on", advancing);
+  document.body.classList.toggle("words-on", stirring);
 
-  if (advancing && yogurtAudio.paused) {
-    yogurtAudio.play();
-  } else if (!advancing && !yogurtAudio.paused) {
-    yogurtAudio.pause();
-  }
+  if (stirring) yogurtAudio.play(); else yogurtAudio.pause();
 
   if (rawT >= 1) {
     jewelIndex = dawnMs ? DAY_INDEX : (jewelIndex + 1) % JEWEL_TONES.length;
@@ -477,7 +436,7 @@ function replayTitleAnimation() {
   clearTimeout(titleTimer);
   const spans = TITLE_ANIMATION_CLASSES.map((name) => document.querySelector("." + name));
   spans.forEach((span) => span.classList.remove(...TITLE_ANIMATION_CLASSES));
-  void document.getElementById("title").offsetWidth; // makes the browser start the animations over
+  void $("title").offsetWidth; // makes the browser start the animations over
   spans.forEach((span, i) => span.classList.add(TITLE_ANIMATION_CLASSES[i]));
   titleTimer = setTimeout(replayTitleAnimation, TITLE_ACTIVE_MS + TITLE_PAUSE_SECONDS * 1000);
 }
@@ -486,22 +445,21 @@ function replayTitleAnimation() {
 function resetYogurt() {
   const wasOver = conversationOver;
   showSpoonTip(false);
-  document.getElementById("copy").innerHTML = "";
-  counter = 0;
-  document.querySelectorAll(".delay-flash").forEach(el => el.remove());
-  const overlay = document.getElementById("bgPauseOverlay");
+  $("copy").textContent = "";
+  nextWord = 0;
+  document.querySelectorAll(".big-text").forEach(el => el.remove());
   stirAngleDeg = 0;
-  document.getElementById("stage").classList.remove("at-end");
-  document.getElementById("replay").hidden = true;
-  positionSpoonNextToTub();
-  yogurtHasEverAdvanced = false;
+  $("stage").classList.remove("at-end");
+  $("replay").hidden = true;
+  window.pageLayout.restSpoon();
+  hasStirred = false;
   conversationOver = false;
   atEndScreen = false;
   scrollTextToEnd();
   setYogurtSpent(false);
-  overlay.classList.remove("ended");
+  $("bgPauseOverlay").classList.remove("ended");
   window.landing.stopSunset();
-  document.getElementById("copy").classList.remove("conversation-over");
+  $("copy").classList.remove("conversation-over");
   // the ending track makes way for the backing track. A reset halfway through leaves
   // the backing track playing
   if (wasOver) {
@@ -526,19 +484,16 @@ function resetCursorIdleTimer() {
 }
 
 function playAgain() {
-  resetAndBroadcast();
-  window.landing.show(true);
-}
-function resetAndBroadcast() {
   resetYogurt();
-  yogurtSyncChannel.postMessage({ type: "conversationReset" });
+  window.phonePage.reset();
+  window.landing.show(true);
 }
 
 // The newest line always sits at the bottom of the text area, on the rim of the
 // yogurt, and pushes everything before it up and off the top of the screen.
 function scrollTextToEnd() {
-  const box = document.getElementById("textBox");
-  const copy = document.getElementById("copy");
+  const box = $("textBox");
+  const copy = $("copy");
   const padding = parseFloat(box.style.paddingTop) || 0;
   const length = copy.offsetTop + copy.offsetHeight - padding + (parseFloat(box.style.paddingBottom) || 0);
   box.style.paddingTop = Math.max(0, box.clientHeight - length) + "px";
@@ -549,13 +504,21 @@ function scrollTextToEnd() {
 window.yogurtPage = {
   showSpoonTip,
   placeSpoonTip,
+  // the stages phone.js goes through
+  conversationOver() {
+    endYogurtExperience();
+    window.landing.sunset();
+  },
+  showEndScreen,
+  showReplay() { $("replay").hidden = false; },
+  isStirring,
+  showBigText,
+  hideBigText() { document.querySelectorAll(".big-text").forEach(el => el.classList.add("leaving")); },
   setDialogue(data) {
-    // words are added to the page as markup, so escape them here
-    dialogue = data.thoughts.join(" ").trim().split(/\s+/)
-      .map(word => word.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
+    words = data.thoughts.join(" ").trim().split(/\s+/);
   },
   startMusic() { // from the tap on "Begin"
-    tryStartBackingTrack();
+    resumeMusic();
     startEndingTrackSilently();
   },
   stopMusic() { // from the top next time
@@ -577,19 +540,21 @@ window.yogurtPage = {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
-  // "r" starts over, Enter sends the next message, any other key stirs
+  // Enter sends the next message, all other typing stirs
+  const forGame = e => !window.landing.showing && !e.target.closest("a, button, input, textarea");
   document.body.addEventListener("keypress", (e) => {
-    if (window.landing.showing || e.target.closest("a, button, input, textarea")) return;
-    if (e.key === "r" || e.key === "R") {
-      playAgain();
-    } else if (e.key === "Enter") {
-      yogurtSyncChannel.postMessage({ type: "advanceDialogue" });
-    } else {
-      addDialogue(e);
-    }
+    if (!forGame(e)) return;
+    if (e.key === "Enter") window.phonePage.send();
+    else addWord();
   });
-  document.getElementById("spoon").addEventListener("pointerdown", startSpoonDrag);
-  document.getElementById("replay").addEventListener("click", (e) => {
+  // doesn't count as a keypress, and in some browsers it goes back a page
+  document.body.addEventListener("keydown", (e) => {
+    if (e.key !== "Backspace") return;
+    e.preventDefault();
+    if (forGame(e)) addWord();
+  });
+  $("spoon").addEventListener("pointerdown", startSpoonDrag);
+  $("replay").addEventListener("click", (e) => {
     e.currentTarget.blur(); // so the next key press stirs
     playAgain();
   });

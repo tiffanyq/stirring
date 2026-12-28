@@ -23,16 +23,15 @@ body.landing #phoneScreen #sendButton.sending { background: #c7c7cc; }
   box-sizing: border-box; width: min(420px, 100cqw - 48px); padding: 40px 32px; text-align: center;
   display: grid; justify-content: center; /* one column as wide as the text, which the button fills */
   transform: translateY(-10cqh); /* clear of the phone's opening message */
-  animation: delay-flash-fade-in 1s ease both; /* opacity only, as for "Replay" */
+  animation: fade-in 1s ease both; /* opacity only, as for "Replay" */
   background: #fbf5a6; /* the title's yellow */ color: black; font: 500 24px/1.25 "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
 #landingBox p { margin: 0; text-wrap: balance; }
 #begin {
-  display: inline-flex; align-items: center; gap: 12px; padding: 16px 38px; border: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px; margin: 28px 0 0; padding: 16px 38px; border: 0;
   border-radius: 0; background: rgb(0, 132, 255); color: white;
   font: 500 24px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; cursor: pointer;
 }
-#begin { margin: 28px 0 0; justify-content: center; }
 #begin:hover { background: white; color: rgb(0, 132, 255); }
 #begin svg { width: 26px; height: 26px; }
 #begin:focus-visible { outline: 2px solid black; outline-offset: 4px; }

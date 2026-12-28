@@ -1,463 +1,159 @@
-/* Ported from showcase-emotional-delay/style.css and scoped to the phone.
-   The original sizes were already 3x a real phone, so the screen is laid out
-   at 1170 x 2532 (3x a 390 x 844 phone) and scaled down as a whole. */
+/* The phone's screen. It is laid out at 1170 x 2532, 3x a real phone of 390 x 844, and
+   scaled down as a whole by layout.js. The phone around it is in layout.css */
 #phoneScreen {
-/* carries the gif - kept separate from body's own background so it's easy
-   to layer #phoneBgPauseOverlay on top of just this, not the dialogue text and
-   controls painted on top of everything */
-#phoneBgLayer {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-}
 
-/* there's no way to actually pause a GIF's playback via CSS/HTML short of
-   swapping in a separate static frame image - this fades in a solid grey
-   layer on top of it instead, mostly hiding it, as a stand-in for "paused."
-   Toggled in script.js's overlayTick(), based on isYogurtAdvancing() - this
-   page's dialogue is paused exactly when that's true, so the background
-   greys out in lockstep with it. */
+/* --- background --- */
+#phoneBgLayer { position: absolute; inset: 0; z-index: -1; }
+/* the tint over the video, recolored on every frame by overlayTick() in phone.js */
+#phoneBgOverlay { position: absolute; inset: 0; pointer-events: none; background-color: rgba(180, 220, 255, 0.8); }
+/* dark grey over both of them, while the messages wait */
 #phoneBgPauseOverlay {
-  position: absolute;
-  inset: 0;
-  /* above #phoneBgOverlay (z-index: auto/0), not below it - #phoneBgOverlay animates
-     to its own lighter, semi-transparent grey (YOGURT_GATE_OVERLAY_COLOR)
-     while gated too, and with this UNDER it that lighter grey blended on
-     top, making the visible color noticeably lighter than the solid
-     #282828 below actually specifies */
-  z-index: 1;
-  background-color: #282828;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 300ms ease;
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background-color: #282828; opacity: 0; transition: opacity 300ms ease;
 }
+#phoneBgPauseOverlay.paused { opacity: 1; }
 
-#phoneBgPauseOverlay.paused {
-  opacity: 1;
-}
-
-#phoneBgOverlay {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-color: rgba(180, 220, 255, 0.8); /* matches OVERLAY_ORIGINAL in script.js - this is just the pre-JS fallback, overlayTick() takes over every frame after load */
-}
-
-/* iPhone-style status bar - purely decorative, always on screen (page load
-   onward), doesn't interact with anything in script.js */
+/* --- status bar, only for show --- */
 #statusBar {
-  position: absolute;
-  top: 20px; /* 16px + 25% */
-  right: 40px; /* 20px + 100% - more breathing room from the right edge */
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  z-index: 10000;
-  color: white;
-  font-size: 13px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-  /* 3x bigger, uniformly - scaling the whole composite icon cluster this
-     way keeps every nested measurement (signal bars, wifi icon, battery,
-     gaps) proportional without having to hand-multiply each one.
-     transform-origin anchors it to the corner it's positioned from, so it
-     grows inward/downward instead of ballooning off-screen from center. */
-  transform: scale(3);
-  transform-origin: top right;
+  position: absolute; top: 56px; right: 90px; /* clear of the rounded corner */ z-index: 10000;
+  display: flex; align-items: center; gap: 6px; pointer-events: none;
+  color: white; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+  transform: scale(3); transform-origin: top right; /* the sizes in here are those of a real phone */
 }
-
-#signalBars {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 11px;
-}
-
-#signalBars span {
-  display: block;
-  width: 3px;
-  background: white;
-  border-radius: 1px;
-  opacity: 0.35; /* dimmed/"unfilled" by default */
-}
-
+#signalBars { display: flex; align-items: flex-end; gap: 2px; height: 11px; }
+#signalBars span { display: block; width: 3px; background: white; border-radius: 1px; }
 #signalBars span:nth-child(1) { height: 35%; }
 #signalBars span:nth-child(2) { height: 55%; }
 #signalBars span:nth-child(3) { height: 75%; }
 #signalBars span:nth-child(4) { height: 100%; }
+#wifiIcon { width: 16px; height: 16px; }
 
-/* doubles as a haptic on/off indicator - toggled by updateSignalBars() in
-   script.js, tied to hapticEnabled: full signal (4 bars) when haptic is on,
-   just 1 bar when it's off */
-#signalBars.signal-full span {
-  opacity: 1;
+#batteryGroup { display: flex; align-items: center; gap: 4px; }
+#batteryPercent { font-weight: normal; }
+#batteryIcon { position: relative; box-sizing: border-box; width: 24px; height: 12px; padding: 1.5px; border: 1.5px solid white; border-radius: 3px; }
+#batteryIcon::after { /* the little knob at the end */
+  content: ""; position: absolute; right: -4px; top: 50%; transform: translateY(-50%);
+  width: 2px; height: 5px; background: white; opacity: 0.6; border-radius: 0 1px 1px 0;
 }
-
-#signalBars.signal-low span:first-child {
-  opacity: 1;
-}
-
-#wifiIcon {
-  width: 16px;
-  height: 16px;
-}
-
-#batteryGroup {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-#batteryPercent {
-  font-weight: normal; /* overrides #statusBar's own font-weight: 600 */
-}
-
-#batteryIcon {
-  position: relative;
-  width: 24px;
-  height: 12px;
-  border: 1.5px solid white;
-  border-radius: 3px;
-  padding: 1.5px;
-  box-sizing: border-box;
-}
-
-/* battery terminal nub */
-#batteryIcon::after {
-  content: "";
-  position: absolute;
-  right: -4px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 2px;
-  height: 5px;
-  background: white;
-  opacity: 0.6;
-  border-radius: 0 1px 1px 0;
-}
-
-#batteryFill {
-  width: 96%; /* drained by drainBattery() in phone.js */
-  height: 100%;
-  background: white;
-  border-radius: 1px;
-}
-
-/* while it runs down */
+#batteryFill { width: 96%; height: 100%; background: white; border-radius: 1px; }
+/* while it runs down, see drainBattery() in phone.js */
 #batteryPercent, #batteryIcon, #batteryIcon::after, #batteryFill { transition: color 0.3s, background-color 0.3s, border-color 0.3s; }
 #batteryGroup.draining #batteryPercent { color: #ffcc00; }
 #batteryGroup.draining #batteryIcon { border-color: #ffcc00; }
 #batteryGroup.draining #batteryIcon::after, #batteryGroup.draining #batteryFill { background: #ffcc00; }
 
-/* speaker lines land here as a stacked chat thread - see placeLine() in
-   script.js. Padding clears #statusBar (top) and #messageInputBar (bottom)
-   - bumped up along with those getting 3x bigger, so the thread doesn't
-   overlap either one; overflow:hidden is a safety net only - lines are
-   sized/spaced to fit without ever needing it */
+/* --- messages --- */
+/* When there are more than fit they scroll, with a bar that is always there to show
+   it (phones hide their own). --gap-fit, --turn-fit and --text-fit come from
+   fitConversation() in phone.js */
 .message-thread {
-  position: absolute;
-  inset: var(--thread-top, 170px) 0 var(--thread-foot, 190px); /* above the yogurt where that stands in front */
-  padding: 0 60px;
-  display: flex;
-  flex-direction: column;
-  /* --gap-fit, --turn-fit and --text-fit come from fitConversation() in phone.js */
-  gap: calc(21px * var(--gap-fit, 1));
-  overflow: hidden;
-  box-sizing: border-box;
-  z-index: 5;
-  transition: opacity 300ms ease; /* matches #phoneBgPauseOverlay's own fade */
+  position: absolute; inset: var(--thread-top, 170px) 0 190px; z-index: 5;
+  box-sizing: border-box; padding: 0 60px;
+  display: flex; flex-direction: column; gap: calc(21px * var(--gap-fit, 1));
+  overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none;
+  transition: opacity 300ms ease;
 }
-
-/* when there are more messages than fit: they scroll, with a bar that is always
-   there to show it (phones hide their own) */
-.message-thread { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .message-thread::-webkit-scrollbar { display: none; }
 #threadBar {
-  position: absolute; right: 14px; top: var(--thread-top, 170px); bottom: var(--thread-foot, 190px); width: 20px; z-index: 6;
+  position: absolute; right: 14px; top: var(--thread-top, 170px); bottom: 190px; width: 20px; z-index: 6;
   border-radius: 10px; background: rgba(0, 0, 0, 0.12); transition: opacity 300ms ease; touch-action: none; cursor: pointer;
 }
 #threadBar::before { content: ""; position: absolute; inset: 0 -24px 0 -30px; } /* easier to grab */
 #threadBar i { position: absolute; left: 0; width: 100%; border-radius: 10px; background: rgba(0, 0, 0, 0.45); }
 #threadBar[hidden] { display: none; }
-
-/* toggled alongside #phoneBgPauseOverlay.paused (see overlayTick() in
-   phone.js) - the messages stay on the grey as faint grey text, whatever
-   stage of shimmer, yellow or glitch each one is in */
-#messageThread.hidden-while-paused .dialogue-line {
-  color: var(--faint-text);
-  background-image: none;
-  animation: none;
-  filter: none;
-  opacity: 1 !important;
-  transition: color 300ms ease;
-}
-#messageThread.hidden-while-paused .typing-indicator {
-  opacity: 0;
-}
-
-#controls {
-  position: absolute;
-  bottom: 32px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  z-index: 10;
-}
-
-/* decorative text-input bar, doubling as the real "begin"/"next line"
-   trigger via #sendButton (see handleSendClick() in script.js) - visible
-   from page load (including through the preamble, replacing the old
-   #start circle there), hidden only once the conversation fully completes
-   (advanceScript()'s completion branch) and shown again on reset */
-/* #messageInputBar itself is intentionally full-bleed width (left:0;
-   right:0;), so a transform:scale() the way #statusBar uses would overflow
-   the screen horizontally - its contents are 3x'd by hand-scaling each
-   dimension below instead */
 /* a little more room where the other person starts talking */
 .message-thread > .speaker-1 + :not(.speaker-1),
-.message-thread > :not(.speaker-1) + .speaker-1 {
-  margin-top: calc(24px * var(--turn-fit, 1));
-}
+.message-thread > :not(.speaker-1) + .speaker-1 { margin-top: calc(24px * var(--turn-fit, 1)); }
 
+/* person 1 on the right, person 2 on the left. All of it reads from a straight left edge */
+.dialogue-line {
+  align-self: flex-start; max-width: 74.9%; z-index: 150; text-align: left;
+  font-weight: 500; /* Helvetica Neue Medium: it has no true semibold, and 600 gives full bold */
+  font-size: calc(60px * var(--message-scale, 1) * var(--text-fit, 1));
+  transition: color 2s ease, opacity 1.2s ease, transform 1.2s ease;
+}
+.dialogue-line.speaker-1 { --speaker: rgb(0, 132, 255); --speaker-half: rgba(0, 132, 255, 0.5); align-self: flex-end; }
+.dialogue-line.speaker-2 { --speaker: rgb(255, 0, 0); --speaker-half: rgba(255, 0, 0, 0.5); }
 /* a line broken by hand, see setMessageText() in phone.js: it may run wider
    than the others so that it breaks only there */
-.dialogue-line.hand-broken {
-  max-width: 100%;
-  white-space: pre-line;
-}
+.dialogue-line.hand-broken { max-width: 100%; white-space: pre-line; }
 
+/* A message goes through these, in this order. First it shimmers in its person's color */
+.shimmer {
+  color: transparent; background-clip: text; -webkit-background-clip: text;
+  background-image: linear-gradient(90deg, var(--speaker-half) 0%, var(--speaker) 50%, var(--speaker-half) 100%);
+  background-size: 250% 100%;
+  animation: text-shimmer 2.2s linear infinite;
+}
+/* about to be big text, and for as long as that shows: blinks between the title's
+   yellow and its person's color */
+.dialogue-line.pending {
+  color: #fbf5a6; opacity: 1 !important; /* not dimmed like the other lines */
+  transition: opacity 0.3s ease; animation: pending-blink 0.7s ease-in-out infinite;
+}
+/* the big text has been: grey at once */
+.dialogue-line.visited { color: #5c6670; transition: none; }
+/* ...except the very last one, which goes back to its person's color */
+.dialogue-line.last-word { color: var(--speaker); }
+
+/* while someone stirs they are faint grey on the dark, whatever stage they are in */
+#messageThread.hidden-while-paused .dialogue-line {
+  color: var(--faint-text); background-image: none; animation: none; filter: none;
+  opacity: 1 !important; transition: color 300ms ease;
+}
+#messageThread.hidden-while-paused .typing-indicator { opacity: 0; }
+
+/* the "..." where the next message will appear */
+.typing-indicator {
+  align-self: flex-start; display: inline-flex; padding: 24px 32px; z-index: 150;
+  background: rgba(0, 0, 0, 0.4); border-radius: 36px;
+}
+.typing-indicator.speaker-1 { align-self: flex-end; }
+.typing-dots { display: inline-flex; align-items: center; gap: 10px; }
+.typing-dots span { width: 12px; height: 12px; border-radius: 50%; background: white; animation: typing-bounce 1.2s infinite ease-in-out; }
+.typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+.typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+/* --- text box and send button --- */
 #messageInputBar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  gap: 30px; /* 10px x3 */
-  padding: 36px 48px; /* 12px 16px x3 */
-  box-sizing: border-box;
-  z-index: 10000;
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 10000;
+  display: flex; align-items: center; gap: 30px; box-sizing: border-box; padding: 36px 48px;
 }
-
 #messageInputBox {
-  flex: 1;
-  min-width: 0;
-  min-height: 108px; /* 36px x3 */
-  border: 4.5px solid rgba(255, 255, 255, 0.35);
-  border-radius: 54px; /* 18px x3 */
-  display: flex;
-  align-items: center;
+  flex: 1; min-width: 0; min-height: 108px; box-sizing: border-box; display: flex; align-items: center;
   padding: 18px 150px 18px 42px; /* clear of the send button */
-  box-sizing: border-box;
+  border: 4.5px solid rgba(255, 255, 255, 0.35); border-radius: 54px;
 }
-
 #sendButton {
-  /* sits inside the text box, like Messages: a wide pill with a thin arrow */
-  position: absolute;
-  right: 68px;
-  bottom: 48px;
-  width: 116px;
-  height: 84px;
-  border-radius: 42px;
-  border: none;
-  background: #0088ff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
+  position: absolute; right: 68px; bottom: 48px; width: 116px; height: 84px; padding: 0;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  border: none; border-radius: 42px; background: #0088ff;
+  transition: opacity 0.2s ease, background-color 0.18s ease, transform 0.3s cubic-bezier(0.3, 1.8, 0.5, 1);
 }
-
+#sendButton:active { opacity: 0.7; }
 /* an arrow to send, a fast-forward sign before a message of person 2 */
 #sendButton .skip, #sendButton.skips .send { display: none; }
 #sendButton.skips .skip { display: block; }
 #sendButton.skips { background: rgb(255, 0, 0); } /* the color of their messages */
-
-#sendButton:active {
-  opacity: 0.7;
-}
 /* the opening message being sent */
-#sendButton { transition: opacity 0.2s ease, background-color 0.18s ease, transform 0.3s cubic-bezier(0.3, 1.8, 0.5, 1); }
 #sendButton.sending { background: #a3d5ff; transform: scale(0.88); transition-duration: 0.08s; }
 
-
-#next {
-  --fill: 0%;
-  box-sizing: border-box;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: 50%;
-  background: conic-gradient(rgba(255, 255, 255, 0.6) var(--fill), transparent var(--fill));
-  background-clip: padding-box;
-  border: 3px solid rgba(255, 255, 255, 0.6);
-  cursor: pointer;
-  display: none;
-  transition: --fill 5s linear;
-}
-
-#next:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-#replay {
-  display: none;
-}
-
-.dialogue-line {
-  max-width: 74.9%;
-  z-index: 150;
-  transition: color 2s ease, opacity 1.2s ease, transform 1.2s ease;
-  font-weight: 500; /* Helvetica Neue Medium: it has no true semibold, and 600 gives full bold */
-  font-size: calc(60px * var(--message-scale, 1) * var(--text-fit, 1));
-}
-
-/* speaker-1 lines to the right, speaker-2 to the left, to read as a text
-   conversation - #messageThread is a flex column, so align-self controls
-   each line's own side independently of the others */
-.dialogue-line.speaker-1 {
-  align-self: flex-end;
-  text-align: left; /* on the right-hand side, but reading from a straight left edge */
-}
-
-.dialogue-line.speaker-2 {
-  align-self: flex-start;
-  text-align: left;
-}
-
-/* lands in #messageThread exactly where the real message is about to
-   appear (see showTypingIndicator() in script.js), right-aligned for
-   speaker-1/left-aligned for speaker-2 - mirroring .dialogue-line.speaker-1/
-   .speaker-2's own align-self. Distinct from .dialogue-line - it's a real
-   bubble (unlike the plain glitch-text lines) since it's a conventional,
-   transient UI signal rather than part of the conversation itself. Darker
-   than a typical translucent-white bubble so it actually stands out
-   against the light-blue background instead of blending into it. */
-.typing-indicator {
-  align-self: flex-start;
-  display: inline-flex;
-  padding: 24px 32px; /* 12px 16px x2 */
-  background: rgba(0, 0, 0, 0.4);
-  border-radius: 36px; /* 18px x2 */
-  z-index: 150;
-}
-
-.typing-indicator.speaker-1 {
-  align-self: flex-end;
-}
-
-/* shared by both .typing-indicator variants above */
-.typing-dots {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px; /* 5px x2 */
-}
-
-.typing-dots span {
-  width: 12px; /* 6px x2 */
-  height: 12px; /* 6px x2 */
-  border-radius: 50%;
-  background: white;
-  animation: typing-bounce 1.2s infinite ease-in-out;
-}
-
-.typing-dots span:nth-child(2) {
-  animation-delay: 0.2s;
-}
-
-.typing-dots span:nth-child(3) {
-  animation-delay: 0.4s;
-}
-
-
-/* once the corresponding big text has landed (see
-   showNextBigText() swapping .active-link for .visited in script.js),
-   lines are greyed out regardless of speaker - only the
-   initial landing (.shimmer below) is speaker-colored */
-.dialogue-line.visited {
-  color: #5c6670;
-  transition: none; /* grey at once */
-}
-/* ...except the very last one, which goes back to its speaker's color */
-.dialogue-line.last-word { color: var(--speaker); }
-
-.shimmer {
-  color: transparent;
-  background-image: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.5) 0%,
-    rgba(255, 255, 255, 1) 50%,
-    rgba(255, 255, 255, 0.5) 100%
-  );
-  background-size: 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: text-shimmer 2.2s linear infinite;
-}
-
-.dialogue-line.speaker-1.shimmer {
-  background-image: linear-gradient(
-    90deg,
-    rgba(0, 132, 255, 0.5) 0%,
-    rgba(0, 132, 255, 1) 50%,
-    rgba(0, 132, 255, 0.5) 100%
-  );
-}
-
-.dialogue-line.speaker-2.shimmer {
-  background-image: linear-gradient(
-    90deg,
-    rgba(255, 0, 0, 0.5) 0%,
-    rgba(255, 0, 0, 1) 50%,
-    rgba(255, 0, 0, 0.5) 100%
-  );
-}
-
-/* pending: about to become big text. The yellow of the title, for both
-   speakers. A plain color rather than a clipped gradient, because the glitch's
-   shadows show through see-through letters and would tint them */
-.dialogue-line.active-link {
-  color: #fbf5a6;
-  opacity: 1 !important; /* not dimmed like the other lines */
-  transition: opacity 0.3s ease;
-}
-
-
-/* about to go big: blinks in place between the yellow and the speaker's own
-   color, with no movement */
-.dialogue-line.glitching { animation: pending-blink 0.7s ease-in-out infinite; }
-.dialogue-line.speaker-1 { --speaker: rgb(0, 132, 255); }
-.dialogue-line.speaker-2 { --speaker: rgb(255, 0, 0); }
-
-
-/* .delay-flash itself now lives on showcase-yogurt (see flashText() and
-   showDelayFlash() in the respective script.js files) - this page just
-   computes its sizing/timing and no longer renders it locally. */
-
-
+/* --- opening message --- */
 .preamble-text {
   /* like the messages, but white */
-  color: white;
-  font-weight: 500;
-  font-size: calc(60px * var(--message-scale, 1));
-  line-height: 1.15;
+  color: white; font-weight: 500; font-size: calc(60px * var(--message-scale, 1)); line-height: 1.15;
   min-height: 1.15em; /* the blue line stands in the box before there are words */
-  animation: preamble-in 0.4s ease;
-  white-space: pre-line;
+  white-space: pre-line; animation: fade-in 0.4s ease;
 }
-/* the letter beside the blue line, see typeOpening() in phone.js. Its color blinks, not
+#messageInputBox .preamble-text { white-space: pre-wrap; } /* so a space just typed takes up room, and the line can stand after it */
+/* the letter beside the blue line, see typeOpening() in phone.js. Its shadow blinks, not
    its opacity, which would take the letter with it */
 .caret { box-shadow: 6px 0 #0088ff; animation: caret-blink 1.06s step-end infinite; }
 .caret.at-start { box-shadow: -6px 0 #0088ff; }
 .caret.busy { animation: none; }
-#messageInputBox .preamble-text { white-space: pre-wrap; } /* so a space just typed takes up room, and the line can stand after it */
-/* sent: up out of the text box, to speaker 1's side */
+/* sent: up out of the text box, to person 1's side */
 .preamble-sent {
-  position: absolute; right: 60px; bottom: max(205px, var(--sent-foot, var(--thread-foot, 0px))); z-index: 2; max-width: 787px;
+  position: absolute; right: 60px; bottom: max(205px, var(--sent-foot, 0px)); z-index: 2; max-width: 787px;
   animation: preamble-sent 0.75s cubic-bezier(0.25, 1.3, 0.45, 1); transform-origin: right bottom;
 }
 
@@ -465,35 +161,15 @@
 
 /* out here because keyframes don't work inside another rule */
 @keyframes caret-blink { 50% { box-shadow: 6px 0 transparent; } }
-@keyframes preamble-in { from { opacity: 0; } }
 @keyframes preamble-sent { from { opacity: 0; transform: translateY(170px) scale(0.92); } }
-
-@property --fill {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: 0%;
-}
-
 @keyframes typing-bounce {
-  0%, 60%, 100% {
-    transform: translateY(0);
-    opacity: 0.4;
-  }
-  30% {
-    transform: translateY(-8px); /* 4px x2 */
-    opacity: 1;
-  }
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-8px); opacity: 1; }
 }
-
 @keyframes text-shimmer {
-  0% {
-    background-position: 150% 0;
-  }
-  100% {
-    background-position: -150% 0;
-  }
+  0% { background-position: 150% 0; }
+  100% { background-position: -150% 0; }
 }
-
 @keyframes pending-blink {
   0%, 30%, 100% { color: #fbf5a6; }
   50%, 80% { color: var(--speaker); }

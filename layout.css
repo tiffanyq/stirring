@@ -13,19 +13,15 @@ body { overflow: hidden; background: #282828; }
   #credit, #credit * { -webkit-touch-callout: default; }
 }
 body.mobile { -webkit-user-select: none; user-select: none; }
+
 /* the frame of reference for everything inside it: its transform (set in
-   layout.js) holds position: fixed things, container-type sizes cqw */
-/* clip, not only hidden: hidden can still be scrolled, by a click on something
+   layout.js) holds position: fixed things, container-type sizes cqw.
+   clip, not only hidden: hidden can still be scrolled, by a click on something
    near the edge for one, and then everything sits shifted */
 #stage { position: fixed; width: 100%; height: 100%; overflow: hidden; overflow: clip; container-type: size; transform-origin: 0 0; background: #282828; }
 #bgVideo, #phoneBgVideo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 #bgTint { position: absolute; inset: 0; }
 #textBox { position: fixed; overflow: hidden; box-sizing: border-box; }
-/* room for the first line is kept from the start, so it doesn't jump */
-#copy { margin-top: 24px; padding-top: 0; padding-bottom: 0; min-height: 1em; }
-
-/* lets you pick the spoon back up when it is sunk behind the tub */
-#tub { pointer-events: none; }
 
 #phone { position: fixed; z-index: 10000; }
 #phoneBody {
@@ -38,17 +34,12 @@ body.mobile { -webkit-user-select: none; user-select: none; }
   position: relative; width: 1170px; height: 2532px; overflow: hidden; overflow: clip; border-radius: 160px;
   isolation: isolate; color: white; font: 48px "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
-/* clear of the rounded corner */
-#phoneScreen #statusBar { top: 56px; right: 90px; }
-body.mobile #statusBar { display: none; }
-#tub { z-index: 20003; }
-#spoon { z-index: 20002; }
 /* the layer of the big text. Stirring hides it, and stops it where it is */
 #bigText { position: fixed; inset: 0; z-index: 20004; pointer-events: none; transition: opacity 0.3s ease; }
 /* on desktop it leaves the phone free, until every message has landed */
-body:not(.mobile) .delay-flash:not(.everywhere) { left: var(--yogurt-middle); width: var(--yogurt-width); }
+body:not(.mobile) .big-text:not(.everywhere) { left: var(--yogurt-middle); width: var(--yogurt-width); }
 #bigText.avoided { opacity: 0; }
-#bigText.avoided .delay-flash { animation-play-state: paused; }
+#bigText.avoided .big-text { animation-play-state: paused; }
 /* the words share some of the phone's place: they run over its dark screen while
    someone stirs, and on behind it otherwise. Both are always there, the paused one
    in grey as on desktop */
@@ -68,15 +59,7 @@ body.mobile #title { filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.35)); }
 body:not(.mobile) #credit { left: 24px; top: 32px; bottom: auto; transform: translateY(-50%); }
 #credit:hover { opacity: .7; }
 #bgPauseOverlay.ended ~ #credit { color: #222; }
-/* on a small screen: in the middle of the space next to the phone, touching
-   neither that nor the edge */
-body.mobile #soundToggle { right: calc(7cqw - 16px); top: 28px; }
 #credit:focus-visible { outline: 2px solid currentColor; }
-
-/* the photos are quite grey; this brightens them without blowing out the white */
-#tub, #spoon { filter: brightness(1.35) contrast(1.28) saturate(1.25); }
-/* once the conversation is over */
-#tub.spent, #spoon.spent { filter: brightness(1.35) contrast(1.28) saturate(0); }
 
 /* smaller type needs a slightly lighter grey to look as present */
 #phoneScreen { --faint-text: #4c4c4c; }
@@ -86,9 +69,16 @@ body.mobile #soundToggle { right: calc(7cqw - 16px); top: 28px; }
 }
 #soundToggle svg { display: block; width: 32px; height: 32px; }
 #soundToggle[aria-pressed=true] .cross, #soundToggle[aria-pressed=false] .waves { display: none; }
+#soundToggle::before { content: ""; position: absolute; inset: -12px; } /* easier to tap */
+#soundToggle:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+#bgPauseOverlay.ended ~ #soundToggle { color: #222; }
+/* on a small screen: in the middle of the space next to the phone, touching
+   neither that nor the edge */
+body.mobile #soundToggle { right: calc(7cqw - 16px); top: 28px; }
+
 #replay {
   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20005; box-sizing: border-box; width: 232px; height: 91px; padding: 0; cursor: pointer;
-  border: 0; border-radius: 0; background: rgb(0, 132, 255); color: white; font: 500 24px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; animation: delay-flash-fade-in 1s ease both;
+  border: 0; border-radius: 0; background: rgb(0, 132, 255); color: white; font: 500 24px/1.2 "Helvetica Neue", Helvetica, Arial, sans-serif; animation: fade-in 1s ease both;
 }
 /* between the phone and the yogurt, like the box with "Begin"; low enough to keep
    the last message free */
@@ -96,6 +86,7 @@ body.mobile #replay { top: var(--between); width: 200px; height: 64px; }
 #replay:hover { background: white; color: rgb(0, 132, 255); }
 #replay:focus-visible { outline: 2px solid white; outline-offset: 4px; }
 #stage.at-end #spoon { pointer-events: none; }
+
 /* from "Begin" until the first stir: the sunrise, which slowly fades into the grey */
 #bgPauseOverlay.waiting.paused:not(.ended) { transition: opacity calc(var(--sunrise) * 0.5) ease calc(var(--sunrise) * 0.5); }
 /* the end screen: the light blue slowly goes dark. The spoon stops at once */
@@ -107,6 +98,3 @@ body.mobile #replay { top: var(--between); width: 200px; height: 64px; }
 #stage.at-end #copy { opacity: 0.2; }
 #stage.at-end #title { opacity: 1; color: #535353; }
 #stage.at-end #title * { animation: none !important; }
-#soundToggle::before { content: ""; position: absolute; inset: -12px; } /* easier to tap */
-#soundToggle:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-#bgPauseOverlay.ended ~ #soundToggle { color: #222; }
